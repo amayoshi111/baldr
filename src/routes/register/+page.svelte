@@ -229,12 +229,6 @@
       <textarea id="memo" name="memo" rows="3" class={cx(field, css({ py: "12px" }))}></textarea>
     </div>
 
-    <p class={t.std16}>
-      購入日は自動で保存します(今日 <span class={t.mono16}
-        >{new Date().toLocaleDateString("sv-SE")}</span
-      >)
-    </p>
-
     {#if form?.message}<p role="alert" class={cx(t.std17, css({ color: "danger" }))}>
         {form.message}
       </p>{/if}
