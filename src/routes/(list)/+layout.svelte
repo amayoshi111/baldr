@@ -3,7 +3,7 @@
   import { page } from "$app/state";
   import PaintRow from "#lib/components/PaintRow.svelte";
   import Ruler from "#lib/components/Ruler.svelte";
-  import { match, registerHref, type Row } from "#lib/match.ts";
+  import { match, normalize, registerHref, type Row } from "#lib/match.ts";
   import { center, field, grid4, hatch, MAKERS, pill, solid, t } from "#lib/ui.ts";
   import { css, cx } from "#styled-system/css";
   import type { LayoutProps } from "./$types";
@@ -31,7 +31,8 @@
   const check = async (event?: Event, q = query.trim()) => {
     event?.preventDefault();
     const seq = ++last;
-    if (!q) return void ((verdict = null), (checking = false));
+    // 記号だけの入力は空文字になり、全件に一致してしまう
+    if (!normalize(q)) return void ((verdict = null), (checking = false));
     checking = true;
     let next: Verdict;
     try {
