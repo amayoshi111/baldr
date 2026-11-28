@@ -22,6 +22,12 @@ updates:
           - "svelte"
           - "svelte-check"
           - "@sveltejs/*"
+      # vite は vite-plus が同梱する版への別名で、Dependabot (bun) は別名の依存を更新しない。
+      # vite-plus の更新 PR では package.json の vite を手で合わせる (src/toolchain.spec.ts が検出する)。
+      vite-plus:
+        patterns:
+          - "vite-plus"
+          - "vite"
 
   - package-ecosystem: "github-actions"
     directory: ".github/workflows/"
