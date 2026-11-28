@@ -39,7 +39,7 @@ v2 までの記事やコード例はそのまま使えない。
 - テストの import は `vitest` ではなく `vite-plus/test`、`defineConfig` は `vite-plus` から
 - `vite` は `@voidzero-dev/vite-plus-core` への別名で、`package.json` の `devDependencies` と `overrides` の2か所に同じ値を書く。
   `vite-plus` を上げるときは、その版が依存する `vite` の値(`node_modules/vite-plus/package.json`)に2か所とも合わせる。
-  Dependabot は別名の依存を更新しないので、ずれは `src/toolchain.spec.ts` が検出する
+  Dependabot は別名の依存を更新しないので、`vite-plus` の更新 PR では手で合わせる
 - `.svelte` に対する範囲: 整形は全体、lint は `<script>` の中だけ(テンプレートは対象外。未使用変数も `.svelte` では検出されない)。
   型とテンプレートの検査は `bun run check`(`svelte-check`)が担う
 - Markdown は整形の対象外にしている
