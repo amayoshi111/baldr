@@ -1,6 +1,6 @@
 import adapter from "@sveltejs/adapter-cloudflare";
 import { sveltekit } from "@sveltejs/kit/vite";
-import { defineConfig } from "vitest/config";
+import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   plugins: [
@@ -13,6 +13,8 @@ export default defineConfig({
       adapter: adapter(),
     }),
   ],
+  // .svelte の整形は既定で無効のため明示する。lint は <script> だけが対象
+  fmt: { svelte: true, ignorePatterns: ["*.md"] },
   test: {
     expect: { requireAssertions: true },
     projects: [
