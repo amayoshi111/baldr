@@ -4,8 +4,34 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 現状
 
-コードはまだ無い(README.md のみ)。ビルド・lint・テストのコマンドは存在しない。
-雛形を作成したら、このファイルに「コマンド」節(単一テストの実行方法を含む)を追加すること。
+雛形のみ。塗料の登録・検索、D1 のスキーマ、画像アップロード、認証、デプロイ用のワークフローは未実装。
+
+## コマンド
+
+パッケージマネージャーは bun。
+
+- `bun run dev` — 開発サーバー
+- `bun run lint` / `bun run fmt` — Biome による検査 / 整形と自動修正
+- `bun run check` — 型検査(`svelte-check`)
+- `bun run test` — テストを1回実行(Vitest)。単一ファイルは `bun run test src/lib/foo.spec.ts`、テスト名で絞るなら `bun run test -t "名前"`
+- `bun run build` — 本番ビルド
+- `bun run preview` — ビルド結果を Workers のローカル実行環境で動かす
+- `bun run gen` — `wrangler.jsonc` から型定義 `worker-configuration.d.ts` を生成(`check` と `build` が毎回実行する)
+
+`bun test` は Bun 組み込みのテストランナーが起動してしまうので使わない(Vitest は `bun run test`)。
+
+`worker-configuration.d.ts` はコミットしない。`wrangler types` はビルド出力(`.svelte-kit/cloudflare`)があると
+それを参照する型を出力し、型検査がビルド出力まで走査して失敗する。そのため `gen` は先にビルド出力を消す。
+`check` の後に `preview` を使うときは `build` し直すこと。
+
+## SvelteKit v3 の注意
+
+v2 までの記事やコード例はそのまま使えない。
+
+- `svelte.config.js` は無い。アダプターとコンパイラの設定は `vite.config.ts` の `sveltekit()` に渡す
+- D1 や R2 のバインディングは `import { env } from "cloudflare:workers"` で取得する(`event.platform.env` は使えない)
+- `src/lib` は `#lib` で import する(雛形の既定。`package.json` の `imports` で定義)
+- Biome の Svelte 対応は実験的機能(`biome.json` の `html.experimentalFullSupportEnabled`)。`.svelte` で誤検知が出たら、その旨をコメントに書いて個別に抑制する
 
 ## 何を作るか
 
@@ -29,7 +55,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 認証は入れる(方式は未決定。下の「未決定事項」参照)。認証なしで書き込みや画像アップロードができる経路を作らない
 - パッケージマネージャーは bun
 - フレームワークは SvelteKit + `@sveltejs/adapter-cloudflare`
-- スタイルはゼロランタイムの CSS、UI 部品はヘッドレスで現在も保守されているライブラリを使う
+- スタイルは Panda CSS、UI 部品は Ark UI(Svelte 版)を使う。ダイアログや数値入力など HTML 標準の要素で足りるものは標準の要素を使う
 - デプロイは GitHub Actions から行う。URL は `workers.dev` のまま(独自ドメインは使わない)
 - 依存は最小限にする。数行で書けるものにライブラリを足さない
 
@@ -62,8 +88,16 @@ D1 に Worker からバインディングで接続する。
 1. **認証方式**: 認証を入れることは確定、何を使うかが未決定。
    候補の一つは Cloudflare Access(50人まで無料、`workers.dev` の URL にも適用可)。Worker の手前で認証するため、アプリ側にログイン画面やセッション管理のコードが要らない。
    https://developers.cloudflare.com/workers/configuration/routing/workers-dev/
-2. **塗料マスターデータの入手元**: 入力補完に必要だが、入手元と利用条件が未確定。
-   マスターデータに無い塗料も手入力で登録できること(補完は補助であり、登録の前提条件にしない)。
+
+## 入力補完のデータ
+
+候補は二つの合成: 公開データセット [Arcturus5404/miniature-paints](https://github.com/Arcturus5404/miniature-paints)(MIT ライセンス)と、利用者自身の登録履歴。
+
+- データセットの色名は英語のみで、日本語名は無い。日本語の色名は登録履歴からしか補完されない
+- データセットに無い塗料も手入力で登録できること(補完は補助であり、登録の前提条件にしない)
+- Mr.カラーの品番はデータセットでは数字のみ(`1`)。店頭の表記(`C1`)に合わせて変換する。シタデルには品番が無い
+- タミヤのエナメルは収録されていない。実質的な更新は 2022 年で止まっている
+- メーカー公式サイトから色名を取得してリポジトリに入れない(タミヤは私的利用を超える複製・転載を禁じている)
 
 ## Dependabot
 
