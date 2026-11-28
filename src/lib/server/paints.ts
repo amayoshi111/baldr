@@ -13,6 +13,9 @@ export type Paint = {
 export type NewPaint = Pick<Paint, "maker" | "name"> &
   Partial<Pick<Paint, "series" | "code" | "quantity" | "memo">>;
 
+// 入力の誤り。画面にそのまま表示してよいメッセージを持つ
+export class InputError extends Error {}
+
 const validQuantity = (n: number) => Number.isInteger(n) && n >= 1;
 
 // 所有数は数百件の想定。全件を返し、絞り込みはブラウザ側で行う
@@ -25,8 +28,8 @@ export const addPaint = async (db: D1Database, input: NewPaint) => {
   const maker = input.maker.trim();
   const name = input.name.trim();
   const quantity = input.quantity ?? 1;
-  if (!maker || !name) throw new Error("メーカーと色名は必須");
-  if (!validQuantity(quantity)) throw new Error("本数は1以上の整数");
+  if (!maker || !name) throw new InputError("メーカーと色名は必須");
+  if (!validQuantity(quantity)) throw new InputError("本数は1以上の整数");
   await db
     .prepare(
       `INSERT INTO paints (maker, series, code, name, quantity, memo) VALUES (?, ?, ?, ?, ?, ?)
@@ -44,7 +47,7 @@ export const addPaint = async (db: D1Database, input: NewPaint) => {
 };
 
 export const updatePaint = async (db: D1Database, id: number, quantity: number, memo: string) => {
-  if (!validQuantity(quantity)) throw new Error("本数は1以上の整数");
+  if (!validQuantity(quantity)) throw new InputError("本数は1以上の整数");
   await db
     .prepare("UPDATE paints SET quantity = ?, memo = ? WHERE id = ?")
     .bind(quantity, memo.trim(), id)
