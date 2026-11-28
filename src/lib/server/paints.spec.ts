@@ -47,3 +47,11 @@ test("登録・再登録・更新・削除", async () => {
   await expect(addPaint(db, { maker: "a", name: "x", quantity: 0 })).rejects.toThrow();
   await expect(setQuantity(db, tamiya.id, 1.5)).rejects.toThrow();
 });
+
+test("XF-1 のあとに xf-1 を登録しても1行で2本", async () => {
+  const db = proxy.env.DB;
+  await addPaint(db, { maker: "ゆれ確認", code: "XF-1", name: "Flat black" });
+  await addPaint(db, { maker: "ゆれ確認", code: "xf-1", name: "flat black", memo: "追加" });
+  const rows = (await listPaints(db)).filter((p) => p.maker === "ゆれ確認");
+  expect(rows).toMatchObject([{ code: "XF-1", quantity: 2, memo: "追加" }]);
+});
