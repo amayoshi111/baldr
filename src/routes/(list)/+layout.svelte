@@ -193,37 +193,99 @@
       <Ruler />
     </header>
 
-    {#if verdict?.unknown}
-      <section
-        role="alert"
-        aria-label="判定"
-        class={cx(verdictBox, css({ borderBottom: "2px solid token(colors.ink)" }))}
-      >
-        <div class={heading}>
-          <span class={t.oln16}>判定</span>
-          <span class={cx(t.mono16, css({ color: "sub" }))}>入力 {verdict.q}</span>
-        </div>
-        <div class={cx(grid4, css({ alignItems: "baseline" }))}>
-          <span class={cx(t.dsp64, center, css({ border: "2px dashed token(colors.ink)" }))}>?</span
-          >
-          <h1 class={cx(t.std28, css({ gridColumn: "span 3" }))}>確認できない</h1>
-        </div>
-        <div>
-          <p class={cx(t.std17, css({ color: "danger" }))}>通信に失敗しました</p>
-          <p class={t.std16}>
-            持っているかどうかは<strong>まだ不明</strong
-            >です。「持っていない」という意味ではありません。
-          </p>
-        </div>
-        <button
-          type="button"
-          class={cx(t.oln16, pill, solid, css({ h: "56px", rounded: "28px" }))}
-          onclick={() => check()}
-          disabled={checking}
+    <!-- 差し込まれた要素は読み上げられないことがあるため、常にある要素を読み上げ対象にする -->
+    <div aria-live="polite" class={css({ display: "contents" })}>
+      {#if verdict?.unknown}
+        <section
+          role="alert"
+          aria-label="判定"
+          class={cx(verdictBox, css({ borderBottom: "2px solid token(colors.ink)" }))}
         >
-          もう一度照合する
-        </button>
-      </section>
+          <div class={heading}>
+            <span class={t.oln16}>判定</span>
+            <span class={cx(t.mono16, css({ color: "sub" }))}>入力 {verdict.q}</span>
+          </div>
+          <div class={cx(grid4, css({ alignItems: "baseline" }))}>
+            <span class={cx(t.dsp64, center, css({ border: "2px dashed token(colors.ink)" }))}
+              >?</span
+            >
+            <h1 class={cx(t.std28, css({ gridColumn: "span 3" }))}>確認できない</h1>
+          </div>
+          <div>
+            <p class={cx(t.std17, css({ color: "danger" }))}>通信に失敗しました</p>
+            <p class={t.std16}>
+              持っているかどうかは<strong>まだ不明</strong
+              >です。「持っていない」という意味ではありません。
+            </p>
+          </div>
+          <button
+            type="button"
+            class={cx(t.oln16, pill, solid, css({ h: "56px", rounded: "28px" }))}
+            onclick={() => check()}
+            disabled={checking}
+          >
+            もう一度照合する
+          </button>
+        </section>
+      {:else if verdict && verdict.hits.length > 0}
+        <section aria-label="判定" class={cx(verdictBox, solid)}>
+          <div class={heading}>
+            <span class={t.oln16}>判定</span>
+            <span class={cx(t.mono16, css({ color: "subOnInk" }))}>入力 {verdict.q}</span>
+          </div>
+          <div class={cx(grid4, css({ alignItems: "baseline" }))}>
+            <span class={css({ whiteSpace: "nowrap" })}
+              ><span class={t.dsp64}>{verdict.total}</span><span class={t.std28}>本</span></span
+            >
+            <h1 class={cx(t.std28, css({ gridColumn: "span 3" }))}>持っている</h1>
+          </div>
+          {#each verdict.hits as hit (hit.id)}
+            <a
+              href="/paints/{hit.id}"
+              class={css({
+                display: "flex",
+                flexDirection: "column",
+                gap: "4px",
+                borderTop: "1px solid #767676",
+                pt: "16px",
+              })}
+            >
+              <span
+                class={css({
+                  display: "flex",
+                  alignItems: "baseline",
+                  flexWrap: "wrap",
+                  columnGap: "8px",
+                })}
+              >
+                <span class={t.mono17}>{hit.code}</span><span class={t.dns17}>{hit.name}</span>
+                <span class={t.mono16}>{hit.quantity}本</span>
+              </span>
+              <span class={cx(t.dns16, css({ color: "subOnInk" }))}>{sub(hit)}</span>
+              {#if hit.memo}<span class={cx(t.dns16, css({ color: "subOnInk" }))}
+                  >メモ:{hit.memo}</span
+                >{/if}
+            </a>
+          {/each}
+        </section>
+      {:else if verdict}
+        <section
+          aria-label="判定"
+          class={cx(verdictBox, css({ borderBottom: "2px solid token(colors.ink)" }))}
+        >
+          <div class={heading}>
+            <span class={t.oln16}>判定</span>
+            <span class={cx(t.mono16, css({ color: "sub" }))}>入力 {verdict.q}</span>
+          </div>
+          <div class={cx(grid4, css({ alignItems: "baseline" }))}>
+            <span class={cx(t.dsp64, hatch, center)}>0</span>
+            <h1 class={cx(t.std28, css({ gridColumn: "span 3" }))}>持っていない</h1>
+          </div>
+          <p class={t.std16}>一致する塗料は、所有リストにありません。</p>
+        </section>
+      {/if}
+    </div>
+    {#if verdict?.unknown}
       <main class={css({ flex: "1", p: "24px 16px 0" })}>
         <h2 class={t.std17}>前回の結果は表示しません</h2>
         <p class={t.std16}>
@@ -231,46 +293,6 @@
         </p>
       </main>
     {:else if verdict && verdict.hits.length > 0}
-      <section aria-live="polite" aria-label="判定" class={cx(verdictBox, solid)}>
-        <div class={heading}>
-          <span class={t.oln16}>判定</span>
-          <span class={cx(t.mono16, css({ color: "subOnInk" }))}>入力 {verdict.q}</span>
-        </div>
-        <div class={cx(grid4, css({ alignItems: "baseline" }))}>
-          <span class={css({ whiteSpace: "nowrap" })}
-            ><span class={t.dsp64}>{verdict.total}</span><span class={t.std28}>本</span></span
-          >
-          <h1 class={cx(t.std28, css({ gridColumn: "span 3" }))}>持っている</h1>
-        </div>
-        {#each verdict.hits as hit (hit.id)}
-          <a
-            href="/paints/{hit.id}"
-            class={css({
-              display: "flex",
-              flexDirection: "column",
-              gap: "4px",
-              borderTop: "1px solid #767676",
-              pt: "16px",
-            })}
-          >
-            <span
-              class={css({
-                display: "flex",
-                alignItems: "baseline",
-                flexWrap: "wrap",
-                columnGap: "8px",
-              })}
-            >
-              <span class={t.mono17}>{hit.code}</span><span class={t.dns17}>{hit.name}</span>
-              <span class={t.mono16}>{hit.quantity}本</span>
-            </span>
-            <span class={cx(t.dns16, css({ color: "subOnInk" }))}>{sub(hit)}</span>
-            {#if hit.memo}<span class={cx(t.dns16, css({ color: "subOnInk" }))}
-                >メモ:{hit.memo}</span
-              >{/if}
-          </a>
-        {/each}
-      </section>
       <main class={css({ flex: "1", px: "16px" })}>
         {#if verdict.sameCode.length}
           <h2 class={sectionTitle}>同じ品番の別シリーズ</h2>
@@ -282,21 +304,6 @@
         {/if}
       </main>
     {:else if verdict}
-      <section
-        aria-live="polite"
-        aria-label="判定"
-        class={cx(verdictBox, css({ borderBottom: "2px solid token(colors.ink)" }))}
-      >
-        <div class={heading}>
-          <span class={t.oln16}>判定</span>
-          <span class={cx(t.mono16, css({ color: "sub" }))}>入力 {verdict.q}</span>
-        </div>
-        <div class={cx(grid4, css({ alignItems: "baseline" }))}>
-          <span class={cx(t.dsp64, hatch, center)}>0</span>
-          <h1 class={cx(t.std28, css({ gridColumn: "span 3" }))}>持っていない</h1>
-        </div>
-        <p class={t.std16}>一致する塗料は、所有リストにありません。</p>
-      </section>
       <main class={css({ flex: "1", px: "16px" })}>
         {#if verdict.candidates.length}
           <h2 class={sectionTitle}>マスターの候補 {verdict.candidates.length}種</h2>
