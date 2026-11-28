@@ -50,7 +50,8 @@
   $effect(() => {
     void data.paints;
     untrack(() => {
-      if (verdict) check(undefined, verdict.q);
+      // 照合中は割り込まない(利用者が始めた照合の応答を捨てないため)
+      if (verdict && !checking) check(undefined, verdict.q);
     });
   });
   const clear = () => {
