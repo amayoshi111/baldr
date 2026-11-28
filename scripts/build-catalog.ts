@@ -36,5 +36,7 @@ for (const { file, maker } of MAKERS) {
     throw new Error(`${file}: 行数が少なすぎる(形式が変わった可能性)`);
 }
 
-writeFileSync("static/catalog.json", `${JSON.stringify(rows)}\n`);
-console.log(`${rows.length} 件を static/catalog.json に書き出した`);
+// データセットには完全に同じ行があり、候補一覧のキーが重複するので除く
+const unique = [...new Map(rows.map((r) => [r.join("\t"), r])).values()];
+writeFileSync("static/catalog.json", `${JSON.stringify(unique)}\n`);
+console.log(`${unique.length} 件を static/catalog.json に書き出した`);
