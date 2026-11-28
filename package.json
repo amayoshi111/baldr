@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vp dev",
     "build": "bun run gen && vp build",
-    "preview": "wrangler dev .svelte-kit/cloudflare/_worker.js --port 4173",
+    "preview": "wrangler dev --port 4173",
     "prepare": "svelte-kit sync || echo ''",
     "check": "bun run gen && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
@@ -18,10 +18,10 @@
     "fmt": "vp check --fix",
     "test:unit": "vp test",
     "test": "vp test --run --passWithNoTests",
-    "gen": "rm -rf .svelte-kit/cloudflare && wrangler types"
+    "gen": "wrangler types"
   },
   "devDependencies": {
-    "@sveltejs/adapter-cloudflare": "^8.0.2",
+    "@sveltejs/adapter-cloudflare": "^9.0.0",
     "@sveltejs/kit": "^3.2.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
     "svelte": "^5.57.3",
