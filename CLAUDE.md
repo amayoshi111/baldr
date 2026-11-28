@@ -17,6 +17,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `bun run build` — 本番ビルド
 - `bun run preview` — ビルド結果を Workers のローカル実行環境で動かす
 - `bun run gen` — `wrangler.jsonc` から型定義 `worker-configuration.d.ts` を生成(`check` と `build` が毎回実行する)
+- `bun run gen:catalog` — 入力補完用の塗料一覧 `static/catalog.json` を公開データセットから再生成(生成物はコミットする)
 
 `bun test` は Bun 組み込みのテストランナーが起動してしまうので使わない(Vitest は `bun run test`)。
 
@@ -108,7 +109,9 @@ D1 に Worker からバインディングで接続する。
 
 - データセットの色名は英語のみで、日本語名は無い。日本語の色名は登録履歴からしか補完されない
 - データセットに無い塗料も手入力で登録できること(補完は補助であり、登録の前提条件にしない)
-- Mr.カラーの品番はデータセットでは数字のみ(`1`)。店頭の表記(`C1`)に合わせて変換する。シタデルには品番が無い
+- 公開データセットは `scripts/build-catalog.ts` で `static/catalog.json`(1行が `[メーカー, シリーズ, 品番, 色名]`)に変換して同梱する。
+  ブラウザが静的ファイルとして取得して絞り込むので、候補の表示に D1 の読み取りは発生しない
+- Mr.カラーの品番はデータセットでは数字のみ(`1`)。店頭の表記(`C1`)に合わせて変換する(Mr.メタルカラーは `MC`)。シタデルには品番が無い
 - タミヤのエナメルは収録されていない。実質的な更新は 2022 年で止まっている
 - メーカー公式サイトから色名を取得してリポジトリに入れない(タミヤは私的利用を超える複製・転載を禁じている)
 
