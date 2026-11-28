@@ -72,9 +72,14 @@ export const addPaint = async (db: D1Database, input: NewPaint) => {
 export const getPaint = (db: D1Database, id: number) =>
   db.prepare("SELECT * FROM paints WHERE id = ?").bind(id).first<Paint>();
 
-export const setQuantity = async (db: D1Database, id: number, quantity: number) => {
-  if (!validQuantity(quantity)) throw new InputError("本数は1以上の整数");
-  await db.prepare("UPDATE paints SET quantity = ? WHERE id = ?").bind(quantity, id).run();
+// 画面の値で上書きすると、別の画面で再登録した分を失うため、増減だけを受け取って足す
+export const changeQuantity = async (db: D1Database, id: number, change: number) => {
+  if (change !== 1 && change !== -1) throw new InputError("本数は1本ずつ増減する");
+  const { meta } = await db
+    .prepare("UPDATE paints SET quantity = quantity + ?1 WHERE id = ?2 AND quantity + ?1 >= 1")
+    .bind(change, id)
+    .run();
+  if (meta.changes === 0) throw new InputError("本数は1本より減らせない");
 };
 
 export const updatePaint = async (

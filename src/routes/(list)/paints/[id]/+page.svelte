@@ -99,8 +99,8 @@
       ><span class={t.dsp64}>{paint.quantity}</span><span class={t.std28}>本</span></output
     >
     <button
-      name="quantity"
-      value={paint.quantity - 1}
+      name="change"
+      value="-1"
       aria-label="1本減らす"
       disabled={busy || paint.quantity <= 1}
       class={cx(round, css({ border: "2px solid token(colors.paper)" }))}
@@ -116,8 +116,8 @@
       >
     </button>
     <button
-      name="quantity"
-      value={paint.quantity + 1}
+      name="change"
+      value="1"
       aria-label="1本増やす"
       disabled={busy}
       class={cx(round, css({ bg: "paper", color: "ink" }))}

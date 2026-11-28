@@ -1,7 +1,7 @@
 import { error, redirect } from "@sveltejs/kit";
 import { env } from "cloudflare:workers";
 import { run, text } from "#lib/server/form.ts";
-import { deletePaint, getPaint, setQuantity, updatePaint } from "#lib/server/paints.ts";
+import { changeQuantity, deletePaint, getPaint, updatePaint } from "#lib/server/paints.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ params }) => {
@@ -13,7 +13,7 @@ export const load: PageServerLoad = async ({ params }) => {
 export const actions: Actions = {
   quantity: async ({ request, params }) => {
     const form = await request.formData();
-    return run(() => setQuantity(env.DB, Number(params.id), Number(form.get("quantity"))));
+    return run(() => changeQuantity(env.DB, Number(params.id), Number(form.get("change"))));
   },
   update: async ({ request, params }) => {
     const form = await request.formData();
