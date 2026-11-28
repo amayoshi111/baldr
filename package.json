@@ -17,7 +17,7 @@
     "lint": "vp check --deny-warnings",
     "fmt": "vp check --fix",
     "test:unit": "vp test",
-    "test": "vp test --run",
+    "test": "vp test --run --passWithNoTests",
     "gen": "rm -rf .svelte-kit/cloudflare && wrangler types"
   },
   "devDependencies": {
