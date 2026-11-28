@@ -4,7 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 現状
 
-雛形のみ。塗料の登録・検索、D1 のスキーマ、画像アップロード、認証、デプロイ用のワークフローは未実装。
+D1 のスキーマとサーバー側の関数(`src/lib/server/paints.ts`)まで。画面、画像アップロード、認証、デプロイ用のワークフローは未実装。
+リモートの D1 は未作成で、`wrangler.jsonc` に `database_id` が無い(追記するとローカルの DB が別ファイルに切り替わるので `db:migrate` をやり直す)。
 
 ## コマンド
 
@@ -17,6 +18,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `bun run build` — 本番ビルド
 - `bun run preview` — ビルド結果を Workers のローカル実行環境で動かす
 - `bun run gen` — `wrangler.jsonc` から型定義 `worker-configuration.d.ts` を生成(`check` と `build` が毎回実行する)
+- `bun run db:migrate` — `migrations/` をローカルの D1(`.wrangler/state`)に適用。`bun run dev` の前に一度実行する
 - `bun run gen:catalog` — 入力補完用の塗料一覧 `static/catalog.json` を公開データセットから再生成(生成物はコミットする)
 
 `bun test` は Bun 組み込みのテストランナーが起動してしまうので使わない(Vitest は `bun run test`)。
@@ -90,6 +92,9 @@ D1 に Worker からバインディングで接続する。
 - 画像の実体は R2、D1 にはオブジェクトのキーだけを持つ
 - D1 の課金単位は「走査した行数」。絞り込みに使う列にはインデックスを張る
 - スキーマ変更は D1 のマイグレーションファイルとしてコミットする(ダッシュボードで直接変更しない)
+- 所有塗料は全件を1回のクエリで返し、絞り込みはブラウザ側で行う(数百件の想定。部分一致検索はインデックスが効かないため)
+- 同じ塗料(メーカー・シリーズ・品番・色名が一致)の再登録は、行を増やさず本数を加算する
+- D1 を使う関数は `D1Database` を引数で受け取る。テストは `getPlatformProxy({ persist: false })` の D1 にマイグレーションを流して実行する
 
 出典:
 - https://developers.cloudflare.com/workers/platform/limits/
