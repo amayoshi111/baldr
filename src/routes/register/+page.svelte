@@ -3,10 +3,11 @@
   import { enhance } from "$app/forms";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
+  import BackLink from "#lib/components/BackLink.svelte";
   import Ruler from "#lib/components/Ruler.svelte";
   import Suggest, { type Option } from "#lib/components/Suggest.svelte";
   import { unowned, type Row } from "#lib/match.ts";
-  import { center, field, MAKERS, pill, solid, t } from "#lib/ui.ts";
+  import { center, field, heading, MAKERS, pill, segment, solid, stack, t } from "#lib/ui.ts";
   import { css, cx } from "#styled-system/css";
   import type { PageProps } from "./$types";
 
@@ -52,17 +53,6 @@
     code = option.code ?? "";
   };
 
-  const stack = css({ display: "flex", flexDirection: "column", gap: "8px" });
-  const heading = css({ display: "flex", justifyContent: "space-between", alignItems: "baseline" });
-  const segment = css({
-    h: "48px",
-    border: "2px solid token(colors.ink)",
-    borderLeftWidth: "0",
-    cursor: "pointer",
-    _first: { borderLeftWidth: "2px", roundedLeft: "8px" },
-    _last: { roundedRight: "8px" },
-    _pressed: { bg: "ink", color: "paper" },
-  });
   const round = cx(
     center,
     css({
@@ -80,30 +70,7 @@
 
 <div class={css({ maxW: "384px", mx: "auto" })}>
   <header class={css({ p: "16px 16px 0", display: "flex", flexDirection: "column", gap: "8px" })}>
-    <a
-      href="/"
-      class={cx(
-        t.oln16,
-        css({
-          alignSelf: "flex-start",
-          h: "44px",
-          display: "flex",
-          alignItems: "center",
-          gap: "8px",
-        }),
-      )}
-    >
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.5"
-        aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg
-      >
-      一覧に戻る
-    </a>
+    <BackLink />
     <Ruler />
   </header>
 

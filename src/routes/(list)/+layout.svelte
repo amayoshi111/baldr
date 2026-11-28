@@ -4,7 +4,7 @@
   import PaintRow from "#lib/components/PaintRow.svelte";
   import Ruler from "#lib/components/Ruler.svelte";
   import { match, normalize, registerHref, type Row } from "#lib/match.ts";
-  import { center, grid4, hatch, MAKERS, pill, solid, t } from "#lib/ui.ts";
+  import { center, grid4, hatch, heading, MAKERS, pill, segment, solid, t } from "#lib/ui.ts";
   import { css, cx } from "#styled-system/css";
   import type { LayoutProps } from "./$types";
 
@@ -81,16 +81,6 @@
   const onDetail = $derived(page.route.id?.endsWith("[id]") ?? false);
   const currentId = $derived(onDetail ? Number(page.params.id) : null);
 
-  const heading = css({ display: "flex", justifyContent: "space-between", alignItems: "baseline" });
-  const segment = css({
-    h: "48px",
-    border: "2px solid token(colors.ink)",
-    borderLeftWidth: "0",
-    cursor: "pointer",
-    _first: { borderLeftWidth: "2px", roundedLeft: "8px" },
-    _last: { roundedRight: "8px" },
-    _pressed: { bg: "ink", color: "paper" },
-  });
   const sectionTitle = cx(
     t.std17,
     css({ pt: "16px", pb: "8px", borderBottom: "2px solid token(colors.ink)" }),

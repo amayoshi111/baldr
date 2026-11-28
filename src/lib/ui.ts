@@ -56,6 +56,26 @@ export const field = css({
   bg: "paper",
 });
 
+export const stack = css({ display: "flex", flexDirection: "column", gap: "8px" });
+
+// 左に見出し、右に補足を並べる行
+export const heading = css({
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "baseline",
+});
+
+// 横並びの切り替えボタン(メーカーの選択など)
+export const segment = css({
+  h: "48px",
+  border: "2px solid token(colors.ink)",
+  borderLeftWidth: "0",
+  cursor: "pointer",
+  _first: { borderLeftWidth: "2px", roundedLeft: "8px" },
+  _last: { roundedRight: "8px" },
+  _pressed: { bg: "ink", color: "paper" },
+});
+
 export const MAKERS = [
   { name: "GSIクレオス", short: "クレオス" },
   { name: "ファレホ", short: "ファレホ" },
