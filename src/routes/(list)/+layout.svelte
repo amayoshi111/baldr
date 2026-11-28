@@ -4,7 +4,7 @@
   import PaintRow from "#lib/components/PaintRow.svelte";
   import Ruler from "#lib/components/Ruler.svelte";
   import { match, normalize, registerHref, type Row } from "#lib/match.ts";
-  import { center, field, grid4, hatch, MAKERS, pill, solid, t } from "#lib/ui.ts";
+  import { center, grid4, hatch, MAKERS, pill, solid, t } from "#lib/ui.ts";
   import { css, cx } from "#styled-system/css";
   import type { LayoutProps } from "./$types";
 
