@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { page } from "$app/state";
   import PaintRow from "#lib/components/PaintRow.svelte";
   import Ruler from "#lib/components/Ruler.svelte";
@@ -28,10 +28,9 @@
   let last = 0;
 
   // 照合のたびに最新の所有塗料を取り直す。取れなければ「確認できない」とし、古い一覧では判定しない
-  const check = async (event?: Event) => {
+  const check = async (event?: Event, q = query.trim()) => {
     event?.preventDefault();
     const seq = ++last;
-    const q = query.trim();
     if (!q) return void ((verdict = null), (checking = false));
     checking = true;
     let next: Verdict;
@@ -46,6 +45,13 @@
     verdict = next;
     checking = false;
   };
+  // 詳細で本数の変更や削除をして一覧が読み直されたら、表示中の判定も取り直す
+  $effect(() => {
+    void data.paints;
+    untrack(() => {
+      if (verdict) check(undefined, verdict.q);
+    });
+  });
   const clear = () => {
     last++;
     query = "";
