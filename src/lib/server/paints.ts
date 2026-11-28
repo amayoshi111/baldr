@@ -1,3 +1,5 @@
+import { normalize } from "#lib/match.ts";
+
 export type Paint = {
   id: number;
   maker: string;
@@ -30,6 +32,32 @@ export const addPaint = async (db: D1Database, input: NewPaint) => {
   const quantity = input.quantity ?? 1;
   if (!maker || !name) throw new InputError("メーカーと色名は必須");
   if (!validQuantity(quantity)) throw new InputError("本数は1以上の整数");
+  const series = input.series?.trim() ?? "";
+  const code = input.code?.trim() ?? "";
+  const memo = input.memo?.trim() ?? "";
+  // 一意制約は完全一致なので、表記ゆれ(xf-1 と XF-1 など)はここで同じ塗料とみなす
+  const same = (
+    await db
+      .prepare("SELECT id, series, code, name FROM paints WHERE maker = ?")
+      .bind(maker)
+      .all<Pick<Paint, "id" | "series" | "code" | "name">>()
+  ).results.find(
+    (p) =>
+      normalize(p.series) === normalize(series) &&
+      normalize(p.code) === normalize(code) &&
+      normalize(p.name) === normalize(name),
+  );
+  if (same) {
+    await db
+      .prepare(
+        `UPDATE paints SET quantity = quantity + ?1,
+           memo = CASE WHEN ?2 = '' THEN memo WHEN memo = '' THEN ?2 ELSE memo || ' ' || ?2 END
+         WHERE id = ?3`,
+      )
+      .bind(quantity, memo, same.id)
+      .run();
+    return;
+  }
   await db
     .prepare(
       `INSERT INTO paints (maker, series, code, name, quantity, memo) VALUES (?, ?, ?, ?, ?, ?)
@@ -37,14 +65,7 @@ export const addPaint = async (db: D1Database, input: NewPaint) => {
          memo = CASE WHEN excluded.memo = '' THEN memo WHEN memo = '' THEN excluded.memo
                 ELSE memo || ' ' || excluded.memo END`,
     )
-    .bind(
-      maker,
-      input.series?.trim() ?? "",
-      input.code?.trim() ?? "",
-      name,
-      quantity,
-      input.memo?.trim() ?? "",
-    )
+    .bind(maker, series, code, name, quantity, memo)
     .run();
 };
 
