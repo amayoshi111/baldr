@@ -34,7 +34,18 @@ const byCode = (q: string) => (a: Row, b: Row) =>
 export const match = (query: string, paints: Row[], catalog: string[][]) => {
   const q = normalize(query);
   const master = unowned(paints, catalog);
-  const hits = paints.filter((p) => normalize(p.code) === q || normalize(p.name).includes(q));
+  // 日本語名で登録した塗料も英語の色名で見つけられるよう、公開データの色名から品番を引く
+  const nameCodes = new Set(
+    catalog
+      .filter(([, , code, name]) => normalize(code) && normalize(name).includes(q))
+      .map(([maker, , code]) => `${maker}\t${normalize(code)}`),
+  );
+  const hits = paints.filter(
+    (p) =>
+      normalize(p.code) === q ||
+      normalize(p.name).includes(q) ||
+      nameCodes.has(`${p.maker}\t${normalize(p.code)}`),
+  );
   const hitCodes = new Set(hits.map((p) => normalize(p.code)).filter(Boolean));
   const sameCode = master.filter((row) => hitCodes.has(normalize(row.code)));
   const near = [...paints, ...master].filter((row) => {
