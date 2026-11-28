@@ -24,25 +24,33 @@
     | ({ q: string; unknown: false } & ReturnType<typeof match>);
   let verdict = $state<Verdict | null>(null);
   let checking = $state(false);
+  // 後から始めた照合や clear() の後に、遅れて届いた古い応答で判定を上書きしないための番号
+  let last = 0;
 
   // 照合のたびに最新の所有塗料を取り直す。取れなければ「確認できない」とし、古い一覧では判定しない
   const check = async (event?: Event) => {
     event?.preventDefault();
+    const seq = ++last;
     const q = query.trim();
-    if (!q) return void (verdict = null);
+    if (!q) return void ((verdict = null), (checking = false));
     checking = true;
+    let next: Verdict;
     try {
       const res = await fetch("/api/paints");
       if (!res.ok) throw new Error(String(res.status));
-      verdict = { q, unknown: false, ...match(q, await res.json(), catalog) };
+      next = { q, unknown: false, ...match(q, await res.json(), catalog) };
     } catch {
-      verdict = { q, unknown: true };
+      next = { q, unknown: true };
     }
+    if (seq !== last) return;
+    verdict = next;
     checking = false;
   };
   const clear = () => {
+    last++;
     query = "";
     verdict = null;
+    checking = false;
   };
 
   const sum = (rows: Row[]) => rows.reduce((total, row) => total + row.quantity, 0);
