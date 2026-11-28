@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 現状
 
-D1 のスキーマとサーバー側の関数(`src/lib/server/paints.ts`)まで。画面、画像アップロード、認証、デプロイ用のワークフローは未実装。
+塗料の登録・検索・更新・削除ができる1画面(`src/routes/+page.svelte`)まで。画像アップロード、認証、デプロイ用のワークフローは未実装。
 リモートの D1 は未作成で、`wrangler.jsonc` に `database_id` が無い(追記するとローカルの DB が別ファイルに切り替わるので `db:migrate` をやり直す)。
 
 ## コマンド
@@ -101,6 +101,15 @@ D1 に Worker からバインディングで接続する。
 - https://developers.cloudflare.com/d1/platform/pricing/
 - https://developers.cloudflare.com/d1/platform/limits/
 - https://developers.cloudflare.com/r2/pricing/
+
+## 画面とスタイル
+
+- Panda CSS は `@pandacss/vite` で組み込み、生成物 `styled-system/` は `bun install`(`prepare`)が作る。import は `#styled-system/css`
+- `css()` の引数はビルド時に決まる値で書く(実行時の値を渡すと CSS が出力されない)。状態で切り替えるときは `cva` か、別々の `css()` を選ぶ
+- 入力補完は `src/lib/components/Suggest.svelte`(Ark UI の Combobox)。候補に無い値もそのまま送信される(`allowCustomValue`)
+- `#lib/...` の import は拡張子まで書く(`#lib/server/paints.ts`)
+
+https://panda-css.com/docs/installation/svelte / https://ark-ui.com/svelte/docs/components/combobox
 
 ## 未決定事項(実装前に所有者へ確認すること)
 
