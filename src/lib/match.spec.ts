@@ -42,6 +42,14 @@ test("品番で照合: 持っている", () => {
   ]);
 });
 
+test("日本語名で登録した XF-1 を flat black で照合すると持っている", () => {
+  const result = match("flat black", paints, [
+    ["タミヤ", "Acrylics Mini Flat", "XF-1", "Flat Black"],
+  ]);
+  expect(result.hits.map((p) => p.id)).toEqual([1]);
+  expect(result.total).toBe(2);
+});
+
 test("色名で照合: 持っていない", () => {
   const result = match("フラットレッド", paints, catalog);
   expect(result.hits).toEqual([]);
