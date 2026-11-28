@@ -11,9 +11,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 パッケージマネージャーは bun。
 
 - `bun run dev` — 開発サーバー
-- `bun run lint` / `bun run fmt` — Biome による検査 / 整形と自動修正
+- `bun run lint` / `bun run fmt` — Vite+ (`vp check`) による整形と lint の検査 / 自動修正
 - `bun run check` — 型検査(`svelte-check`)
-- `bun run test` — テストを1回実行(Vitest)。単一ファイルは `bun run test src/lib/foo.spec.ts`、テスト名で絞るなら `bun run test -t "名前"`
+- `bun run test` — テストを1回実行(Vite+ 同梱の Vitest)。単一ファイルは `bun run test src/lib/foo.spec.ts`、テスト名で絞るなら `bun run test -t "名前"`
 - `bun run build` — 本番ビルド
 - `bun run preview` — ビルド結果を Workers のローカル実行環境で動かす
 - `bun run gen` — `wrangler.jsonc` から型定義 `worker-configuration.d.ts` を生成(`check` と `build` が毎回実行する)
@@ -31,7 +31,20 @@ v2 までの記事やコード例はそのまま使えない。
 - `svelte.config.js` は無い。アダプターとコンパイラの設定は `vite.config.ts` の `sveltekit()` に渡す
 - D1 や R2 のバインディングは `import { env } from "cloudflare:workers"` で取得する(`event.platform.env` は使えない)
 - `src/lib` は `#lib` で import する(雛形の既定。`package.json` の `imports` で定義)
-- Biome の Svelte 対応は実験的機能(`biome.json` の `html.experimentalFullSupportEnabled`)。`.svelte` で誤検知が出たら、その旨をコメントに書いて個別に抑制する
+
+## ツールチェイン(Vite+)
+
+開発サーバー、ビルド、テスト、lint、整形は Vite+ (`vite-plus`、コマンドは `vp`) に統一している。設定は `vite.config.ts` に書く(`.oxlintrc.json` などは作らない)。
+
+- テストの import は `vitest` ではなく `vite-plus/test`、`defineConfig` は `vite-plus` から
+- `vite` は `@voidzero-dev/vite-plus-core` への別名で、`package.json` の `devDependencies` と `overrides` の2か所に同じ値を書く。
+  `vite-plus` を上げるときは、その版が依存する `vite` の値(`node_modules/vite-plus/package.json`)に2か所とも合わせる。
+  Dependabot は別名の依存を更新しないので、ずれは `src/toolchain.spec.ts` が検出する
+- `.svelte` に対する範囲: 整形は全体、lint は `<script>` の中だけ(テンプレートは対象外。未使用変数も `.svelte` では検出されない)。
+  型とテンプレートの検査は `bun run check`(`svelte-check`)が担う
+- Markdown は整形の対象外にしている
+
+https://viteplus.dev/guide/local-cli
 
 ## 何を作るか
 
