@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { enhance } from "$app/forms";
+  import { enhance, type SubmitFunction } from "$app/forms";
   import Ruler from "#lib/components/Ruler.svelte";
   import { center, field, pill, solid, t } from "#lib/ui.ts";
   import { css, cx } from "#styled-system/css";
@@ -12,20 +12,16 @@
   let busy = $state(false);
 
   // 送信中は二重に押せないようにし、成功しても入力欄を初期化しない(初期化すると表示が空になる)
-  const submit = (done?: () => void) => () => {
-    busy = true;
-    return async ({
-      update,
-      result,
-    }: {
-      update: (o: { reset: boolean }) => Promise<void>;
-      result: { type: string };
-    }) => {
-      await update({ reset: false });
-      busy = false;
-      if (result.type === "success") done?.();
+  const submit =
+    (done?: () => void): SubmitFunction =>
+    () => {
+      busy = true;
+      return async ({ update, result }) => {
+        await update({ reset: false });
+        busy = false;
+        if (result.type === "success") done?.();
+      };
     };
-  };
 
   const stack = css({ display: "flex", flexDirection: "column", gap: "8px" });
   const round = cx(
