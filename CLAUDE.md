@@ -20,9 +20,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `bun test` は Bun 組み込みのテストランナーが起動してしまうので使わない(Vitest は `bun run test`)。
 
-`worker-configuration.d.ts` はコミットしない。`wrangler types` はビルド出力(`.svelte-kit/cloudflare`)があると
-それを参照する型を出力し、型検査がビルド出力まで走査して失敗する。そのため `gen` は先にビルド出力を消す。
-`check` の後に `preview` を使うときは `build` し直すこと。
+`worker-configuration.d.ts` はコミットしない(`check` と `build` が毎回生成する)。
+`wrangler.jsonc` に `main` は書かない。Worker の入口はアダプターがビルド時に設定する(書くとエラーになる)。
+https://svelte.dev/docs/kit/adapter-cloudflare
 
 ## SvelteKit v3 の注意
 
