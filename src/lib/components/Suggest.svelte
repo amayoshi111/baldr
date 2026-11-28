@@ -1,35 +1,46 @@
 <script lang="ts" module>
-  // text が入力欄に入る文字列、detail は候補一覧での補足表示(検索対象にも含める)
-  export type Option = { key: string; text: string; detail?: string };
+  // text が入力欄に入る文字列。count があれば所有本数として表示する
+  export type Option = {
+    key: string;
+    text: string;
+    code?: string;
+    detail?: string;
+    count?: number;
+  };
 </script>
 
 <script lang="ts" generics="T extends Option">
   import { Combobox, createListCollection } from "@ark-ui/svelte/combobox";
-  import { css } from "#styled-system/css";
+  import { css, cx } from "#styled-system/css";
+  import { normalize } from "#lib/match.ts";
+  import { field, t } from "#lib/ui.ts";
+  import Badge from "./Badge.svelte";
 
   let {
     label,
+    help = "",
     name,
     options,
     value = $bindable(""),
-    required = false,
     onpick,
   }: {
     label: string;
+    help?: string;
     name: string;
     options: T[];
     value?: string;
-    required?: boolean;
     onpick?: (option: T) => void;
   } = $props();
 
-  // 空白区切りの語をすべて含む候補を、描画が重くならない件数まで出す
+  let open = $state(false);
+
+  // 表記ゆれを吸収して絞り込み、描画が重くならない件数まで出す
   const shown = $derived.by(() => {
-    const words = value.toLowerCase().split(/\s+/).filter(Boolean);
+    const q = normalize(value);
     const hit: T[] = [];
     for (const option of options) {
-      const haystack = `${option.text} ${option.detail ?? ""}`.toLowerCase();
-      if (words.every((word) => haystack.includes(word)) && hit.push(option) >= 50) break;
+      if (normalize(`${option.code ?? ""}${option.text}`).includes(q) && hit.push(option) >= 50)
+        break;
     }
     return hit;
   });
@@ -45,52 +56,86 @@
 <Combobox.Root
   {collection}
   {name}
-  {required}
+  required
   bind:inputValue={value}
+  bind:open
   allowCustomValue
   openOnClick
   selectionBehavior="replace"
-  onValueChange={({ items }) => items[0] && onpick?.(items[0])}
-  class={css({ position: "relative" })}
+  onSelect={({ itemValue }) => {
+    const option = shown.find((o) => o.key === itemValue);
+    if (option) onpick?.(option);
+  }}
+  class={css({ display: "flex", flexDirection: "column", gap: "8px" })}
 >
-  <Combobox.Label class={css({ display: "block", fontSize: "sm", color: "gray.600" })}>
-    {label}
-  </Combobox.Label>
+  <div class={css({ display: "flex", justifyContent: "space-between", alignItems: "baseline" })}>
+    <Combobox.Label class={t.std17}>{label}</Combobox.Label>
+    <span class={t.std16}>※必須</span>
+  </div>
+  {#if help}<p class={t.std16}>{help}</p>{/if}
   <Combobox.Control>
-    <Combobox.Input
-      autocomplete="off"
-      class={css({
-        w: "full",
-        p: "2",
-        borderWidth: "1px",
-        borderColor: "gray.400",
-        rounded: "md",
-        fontSize: "md",
-      })}
-    />
+    <Combobox.Input autocomplete="off" class={field} />
   </Combobox.Control>
-  <Combobox.Positioner>
-    <Combobox.Content
-      class={css({
-        maxH: "60",
-        overflowY: "auto",
-        bg: "white",
-        borderWidth: "1px",
-        borderColor: "gray.300",
-        rounded: "md",
-        shadow: "md",
-        zIndex: "10",
-        _closed: { display: "none" },
-      })}
-    >
-      {#each shown as option (option.key)}
-        <Combobox.Item item={option} class={css({ p: "2", _highlighted: { bg: "blue.100" } })}>
-          <Combobox.ItemText>{option.text}</Combobox.ItemText>
-          {#if option.detail}
-            <span class={css({ ml: "2", fontSize: "sm", color: "gray.600" })}>{option.detail}</span>
-          {/if}
-        </Combobox.Item>
-      {/each}
-    </Combobox.Content>
-  </Combobox.Positioner>
+  <!-- 候補は入力欄の下にそのまま並べる(浮かせると仮想キーボードと重なるため) -->
+  <Combobox.Content
+    class={css({
+      border: "2px solid token(colors.ink)",
+      rounded: "8px",
+      maxH: "360px",
+      overflowY: "auto",
+      _closed: { display: "none" },
+    })}
+  >
+    {#each shown as option (option.key)}
+      <Combobox.Item
+        item={option}
+        class={css({
+          display: "grid",
+          gridTemplateColumns: "64px 1fr",
+          columnGap: "16px",
+          minH: "64px",
+          borderBottom: "1px solid token(colors.rule)",
+          cursor: "pointer",
+          _highlighted: { bg: "#F2F2F2" },
+        })}
+      >
+        <Badge quantity={option.count ?? 0} />
+        <span
+          class={css({
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            gap: "2px",
+            py: "8px",
+          })}
+        >
+          <span
+            class={css({
+              display: "flex",
+              alignItems: "baseline",
+              flexWrap: "wrap",
+              columnGap: "8px",
+            })}
+          >
+            <span class={t.mono17}>{option.code}</span>
+            <Combobox.ItemText class={t.dns17}>{option.text}</Combobox.ItemText>
+          </span>
+          {#if option.detail}<span class={cx(t.dns16, css({ color: "sub" }))}>{option.detail}</span
+            >{/if}
+        </span>
+      </Combobox.Item>
+    {/each}
+    {#if value.trim()}
+      <button
+        type="button"
+        class={cx(
+          t.dns17,
+          css({ w: "full", minH: "56px", px: "12px", textAlign: "left", cursor: "pointer" }),
+        )}
+        onclick={() => (open = false)}
+      >
+        「{value.trim()}」のまま登録する
+      </button>
+    {/if}
+  </Combobox.Content>
 </Combobox.Root>

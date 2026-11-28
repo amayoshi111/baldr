@@ -1,0 +1,67 @@
+// 照合: 入力(品番か色名)を、所有塗料と公開データの一覧に突き合わせる
+export type Row = {
+  id?: number;
+  maker: string;
+  series: string;
+  code: string;
+  name: string;
+  quantity: number;
+  memo?: string;
+};
+
+// 表記ゆれを吸収する: 全角半角・大文字小文字・空白・ハイフン・中黒・ピリオド
+export const normalize = (text: string) =>
+  text
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\s\-‐ー・.]/g, "");
+
+const key = (row: Row) => [row.maker, row.series, row.code, row.name].join("\t");
+
+// 公開データ(1行は [メーカー, シリーズ, 品番, 色名])のうち、所有していないものを0本の行にする
+export const unowned = (paints: Row[], catalog: string[][]): Row[] => {
+  const owned = new Set(paints.map(key));
+  return catalog
+    .map(([maker, series, code, name]) => ({ maker, series, code, name, quantity: 0 }))
+    .filter((row) => !owned.has(key(row)));
+};
+
+// 品番が入力と一致するものを先頭に、残りは品番の順(XF-2 を XF-10 より前)に並べる
+const byCode = (q: string) => (a: Row, b: Row) =>
+  Number(normalize(b.code) === q) - Number(normalize(a.code) === q) ||
+  a.code.localeCompare(b.code, "ja", { numeric: true });
+
+export const match = (query: string, paints: Row[], catalog: string[][]) => {
+  const q = normalize(query);
+  const master = unowned(paints, catalog);
+  const hits = paints.filter((p) => normalize(p.code) === q || normalize(p.name).includes(q));
+  const hitCodes = new Set(hits.map((p) => normalize(p.code)).filter(Boolean));
+  const sameCode = master.filter((row) => hitCodes.has(normalize(row.code)));
+  const near = [...paints, ...master].filter((row) => {
+    const code = normalize(row.code);
+    return code.startsWith(q) && code !== q && !hits.includes(row);
+  });
+  near.sort(byCode(q));
+  // 持っていないときに出す登録候補
+  const candidates = master
+    .filter((row) => {
+      const code = normalize(row.code);
+      return code.startsWith(q) || normalize(row.name).includes(q);
+    })
+    .sort(byCode(q));
+  return {
+    hits,
+    total: hits.reduce((sum, p) => sum + p.quantity, 0),
+    sameCode,
+    near,
+    candidates,
+  };
+};
+
+export const registerHref = (row: Partial<Row>) =>
+  `/register?${new URLSearchParams({
+    maker: row.maker ?? "",
+    series: row.series ?? "",
+    code: row.code ?? "",
+    name: row.name ?? "",
+  })}`;
