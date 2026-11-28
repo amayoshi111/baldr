@@ -14,7 +14,7 @@ export default defineConfig({
     }),
   ],
   // .svelte の整形は既定で無効のため明示する。lint は <script> だけが対象
-  fmt: { svelte: true, ignorePatterns: ["*.md"] },
+  fmt: { svelte: true, ignorePatterns: ["*.md", "static/catalog.json"] },
   test: {
     expect: { requireAssertions: true },
     projects: [
