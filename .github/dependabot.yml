@@ -28,6 +28,9 @@ updates:
         patterns:
           - "vite-plus"
           - "vite"
+      pandacss:
+        patterns:
+          - "@pandacss/*"
 
   - package-ecosystem: "github-actions"
     directory: ".github/workflows/"
