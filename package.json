@@ -19,6 +19,7 @@
     "test:unit": "vp test",
     "test": "vp test --run --passWithNoTests",
     "gen": "wrangler types",
+    "db:migrate": "wrangler d1 migrations apply baldr --local",
     "gen:catalog": "bun scripts/build-catalog.ts"
   },
   "devDependencies": {

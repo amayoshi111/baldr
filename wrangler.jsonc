@@ -7,6 +7,8 @@
     "binding": "ASSETS",
     "directory": ".svelte-kit/cloudflare",
   },
+  // database_id はリモートの DB を作成してから追記する(ローカル開発には不要)
+  "d1_databases": [{ "binding": "DB", "database_name": "baldr", "migrations_dir": "migrations" }],
   "workers_dev": true,
   "preview_urls": false,
 }
