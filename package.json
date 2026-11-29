@@ -20,6 +20,7 @@
     "test": "vp test --run --passWithNoTests",
     "gen": "wrangler types",
     "db:migrate": "wrangler d1 migrations apply baldr --local",
+    "db:seed": "wrangler d1 execute baldr --local --file scripts/seed.sql",
     "gen:catalog": "bun scripts/build-catalog.ts"
   },
   "devDependencies": {
