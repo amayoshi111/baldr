@@ -142,7 +142,8 @@ https://panda-css.com/docs/installation/svelte / https://ark-ui.com/svelte/docs/
 - 公開データセットは `scripts/build-catalog.ts` で `static/catalog.json`(1行が `[メーカー, シリーズ, 品番, 色名]`)に変換して同梱する。
   ブラウザが静的ファイルとして取得して絞り込むので、候補の表示に D1 の読み取りは発生しない
 - Mr.カラーの品番はデータセットでは数字のみ(`1`)。店頭の表記(`C1`)に合わせて変換する(Mr.メタルカラーは `MC`)。シタデルには品番が無い
-- タミヤのエナメルは収録されていない。実質的な更新は 2022 年で止まっている
+- タミヤのエナメルは収録されていない。最後の更新は 2025-03-27 で、`build-catalog.ts` が固定しているコミットが最新(2026-11 時点)
+  https://github.com/Arcturus5404/miniature-paints/commits/main
 - メーカー公式サイトから色名を取得してリポジトリに入れない(タミヤは私的利用を超える複製・転載を禁じている)
 
 ## Dependabot
