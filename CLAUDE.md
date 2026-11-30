@@ -19,6 +19,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `bun run preview` — ビルド結果を Workers のローカル実行環境で動かす
 - `bun run gen` — `wrangler.jsonc` から型定義 `worker-configuration.d.ts` を生成(`check` と `build` が毎回実行する)
 - `bun run db:migrate` — `migrations/` をローカルの D1(`.wrangler/state`)に適用。`bun run dev` の前に一度実行する
+- `bun run db:seed` — ローカルの D1 を見本データ(`scripts/seed.sql`)に置き換える。**ローカルで登録した塗料は全件消える。** `db:migrate` の後に実行する。
+  中身を見るときは `bunx wrangler d1 execute baldr --local --command "SELECT * FROM paints"`
 - `bun run gen:catalog` — 入力補完用の塗料一覧 `static/catalog.json` を公開データセットから再生成(生成物はコミットする)
 
 `bun test` は Bun 組み込みのテストランナーが起動してしまうので使わない(Vitest は `bun run test`)。
