@@ -165,12 +165,15 @@
           {#each otherMakers as name (name)}<option value={name}></option>{/each}
         </datalist>
       {/if}
-      {#if noCatalog}
-        <p class={cx(t.std16, css({ color: "sub" }))}>
-          {other ? "このメーカー" : maker}は補完用のデータがありません。<br
-          />候補は自分の登録履歴から出ます。
-        </p>
-      {/if}
+      <!-- 差し込まれた要素は読み上げられないことがあるため、常にある要素を読み上げ対象にする -->
+      <div aria-live="polite" class={css({ display: "contents" })}>
+        {#if noCatalog}
+          <p class={cx(t.std16, css({ color: "sub" }))}>
+            {other ? "このメーカー" : maker}は補完用のデータがありません。<br
+            />候補は自分の登録履歴から出ます。
+          </p>
+        {/if}
+      </div>
       <input type="hidden" name="maker" value={maker} />
     </div>
 
