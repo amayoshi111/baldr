@@ -18,7 +18,7 @@
     "lint": "vp check --deny-warnings",
     "fmt": "vp check --fix",
     "test:unit": "vp test",
-    "test": "vp test --run --passWithNoTests",
+    "test": "vp test --run",
     "gen": "wrangler types",
     "db:migrate": "wrangler d1 migrations apply baldr --local",
     "db:seed": "wrangler d1 execute baldr --local --file scripts/seed.sql",
