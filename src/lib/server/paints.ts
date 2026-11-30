@@ -71,10 +71,7 @@ export const addPaint = async (db: D1Database, input: NewPaint) => {
   }
   await db
     .prepare(
-      `INSERT INTO paints (maker, series, code, name, quantity, memo) VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT (maker, series, code, name) DO UPDATE SET quantity = quantity + excluded.quantity,
-         memo = CASE WHEN excluded.memo = '' THEN memo WHEN memo = '' THEN excluded.memo
-                ELSE memo || ' ' || excluded.memo END`,
+      "INSERT INTO paints (maker, series, code, name, quantity, memo) VALUES (?, ?, ?, ?, ?, ?)",
     )
     .bind(maker, series, code, name, quantity, memo)
     .run();
