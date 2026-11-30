@@ -7,7 +7,7 @@
   import Ruler from "#lib/components/Ruler.svelte";
   import Suggest, { type Option } from "#lib/components/Suggest.svelte";
   import { unowned, type Row } from "#lib/match.ts";
-  import { center, field, heading, MAKERS, pill, segment, solid, stack, t } from "#lib/ui.ts";
+  import { center, field, heading, MAKERS, pill, solid, stack, t, toggle } from "#lib/ui.ts";
   import { css, cx } from "#styled-system/css";
   import type { PageProps } from "./$types";
 
@@ -21,7 +21,20 @@
 
   // 照合結果の「登録」から来たときは、その塗料を入力済みにする
   const preset = page.url.searchParams;
-  let maker = $state(preset.get("maker") ?? "");
+  const presetMaker = preset.get("maker") ?? "";
+  let maker = $state(presetMaker);
+  // 決まったメーカー以外は「ほかのメーカー」を選び、名前を入力する
+  let other = $state(presetMaker !== "" && !MAKERS.includes(presetMaker));
+  // null は「ほかのメーカー」
+  const choose = (name: string | null) => {
+    if (name === null && other) return;
+    other = name === null;
+    maker = name ?? "";
+  };
+  // 入力したことのあるメーカー名。表記ゆれで別の塗料にならないよう候補に出す
+  const otherMakers = $derived(
+    [...new Set(data.paints.map((p) => p.maker))].filter((name) => !MAKERS.includes(name)),
+  );
   let name = $state(preset.get("name") ?? "");
   let series = $state(preset.get("series") ?? "");
   let code = $state(preset.get("code") ?? "");
@@ -91,18 +104,47 @@
       <div id="maker-label" class={heading}>
         <span class={t.std17}>メーカー</span><span class={t.std16}>※必須</span>
       </div>
-      <div class={css({ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))" })}>
-        {#each MAKERS as item (item.name)}
+      <div
+        class={css({
+          display: "grid",
+          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+          columnGap: "32px",
+          rowGap: "8px",
+        })}
+      >
+        {#each MAKERS as name (name)}
           <button
             type="button"
-            aria-pressed={maker === item.name}
-            onclick={() => (maker = item.name)}
-            class={cx(t.oln16, segment)}
+            aria-pressed={!other && maker === name}
+            onclick={() => choose(name)}
+            class={cx(t.oln16, toggle)}
           >
-            {item.short}
+            {name}
           </button>
         {/each}
+        <button
+          type="button"
+          aria-pressed={other}
+          onclick={() => choose(null)}
+          class={cx(t.oln16, toggle)}
+        >
+          ほかのメーカー
+        </button>
       </div>
+      {#if other}
+        <label for="maker-name" class={t.std17}>メーカー名</label>
+        <input
+          id="maker-name"
+          list="maker-names"
+          bind:value={maker}
+          required
+          autocomplete="off"
+          class={field}
+        />
+        <datalist id="maker-names">
+          {#each otherMakers as name (name)}<option value={name}></option>{/each}
+        </datalist>
+      {/if}
       <input type="hidden" name="maker" value={maker} />
     </div>
 

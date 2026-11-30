@@ -65,20 +65,22 @@ export const heading = css({
   alignItems: "baseline",
 });
 
-// 横並びの切り替えボタン(メーカーの選択など)
-export const segment = css({
+// 押して選ぶボタン(登録画面のメーカー)
+export const toggle = css({
   h: "48px",
   border: "2px solid token(colors.ink)",
-  borderLeftWidth: "0",
+  rounded: "8px",
   cursor: "pointer",
-  _first: { borderLeftWidth: "2px", roundedLeft: "8px" },
-  _last: { roundedRight: "8px" },
   _pressed: { bg: "ink", color: "paper" },
 });
 
+// 登録画面のボタンと一覧の絞り込みに、この順で並べる。ほかのメーカーは名前を入力して登録する
 export const MAKERS = [
-  { name: "GSIクレオス", short: "クレオス" },
-  { name: "ファレホ", short: "ファレホ" },
-  { name: "シタデル", short: "シタデル" },
-  { name: "タミヤ", short: "タミヤ" },
+  "GSIクレオス",
+  "ファレホ",
+  "シタデル",
+  "タミヤ",
+  "ガイアノーツ",
+  "ターナー",
+  "ホルベイン",
 ];
