@@ -25,6 +25,28 @@ export const listPaints = async (db: D1Database) =>
   (await db.prepare("SELECT * FROM paints ORDER BY maker, series, code, name").all<Paint>())
     .results;
 
+// 一意制約は完全一致なので、表記ゆれ(xf-1 と XF-1 など)はここで同じ塗料とみなす
+const findSame = async (
+  db: D1Database,
+  maker: string,
+  series: string,
+  code: string,
+  name: string,
+  exceptId?: number,
+) =>
+  (
+    await db
+      .prepare("SELECT id, series, code, name FROM paints WHERE maker = ?")
+      .bind(maker)
+      .all<Pick<Paint, "id" | "series" | "code" | "name">>()
+  ).results.find(
+    (p) =>
+      p.id !== exceptId &&
+      normalize(p.series) === normalize(series) &&
+      normalize(p.code) === normalize(code) &&
+      normalize(p.name) === normalize(name),
+  );
+
 // 同じ塗料を再登録したら行を増やさず本数を足す(メモは捨てずに後ろへ足す)
 export const addPaint = async (db: D1Database, input: NewPaint) => {
   const maker = input.maker.trim();
@@ -35,18 +57,7 @@ export const addPaint = async (db: D1Database, input: NewPaint) => {
   const series = input.series?.trim() ?? "";
   const code = input.code?.trim() ?? "";
   const memo = input.memo?.trim() ?? "";
-  // 一意制約は完全一致なので、表記ゆれ(xf-1 と XF-1 など)はここで同じ塗料とみなす
-  const same = (
-    await db
-      .prepare("SELECT id, series, code, name FROM paints WHERE maker = ?")
-      .bind(maker)
-      .all<Pick<Paint, "id" | "series" | "code" | "name">>()
-  ).results.find(
-    (p) =>
-      normalize(p.series) === normalize(series) &&
-      normalize(p.code) === normalize(code) &&
-      normalize(p.name) === normalize(name),
-  );
+  const same = await findSame(db, maker, series, code, name);
   if (same) {
     await db
       .prepare(
@@ -89,10 +100,16 @@ export const updatePaint = async (
 ) => {
   const name = input.name.trim();
   if (!name) throw new InputError("色名は必須");
+  const series = input.series.trim();
+  const code = input.code.trim();
+  const paint = await getPaint(db, id);
+  if (!paint) throw new InputError("この塗料は登録されていません");
+  if (await findSame(db, paint.maker, series, code, name, id))
+    throw new InputError("同じ塗料が既に登録されている");
   try {
     await db
       .prepare("UPDATE paints SET series = ?, code = ?, name = ?, memo = ? WHERE id = ?")
-      .bind(input.series.trim(), input.code.trim(), name, input.memo.trim(), id)
+      .bind(series, code, name, input.memo.trim(), id)
       .run();
   } catch (error) {
     if (String(error).includes("UNIQUE")) throw new InputError("同じ塗料が既に登録されている");
