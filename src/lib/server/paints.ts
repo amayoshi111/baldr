@@ -90,7 +90,10 @@ export const changeQuantity = async (db: D1Database, id: number, change: number)
     .prepare("UPDATE paints SET quantity = quantity + ?1 WHERE id = ?2 AND quantity + ?1 >= 1")
     .bind(change, id)
     .run();
-  if (meta.changes === 0) throw new InputError("本数は1本より減らせない");
+  if (meta.changes === 0)
+    throw new InputError(
+      (await getPaint(db, id)) ? "本数は1本より減らせない" : "この塗料は登録されていません",
+    );
 };
 
 export const updatePaint = async (
