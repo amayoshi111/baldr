@@ -193,7 +193,8 @@
               columnGap: "8px",
             })}
           >
-            <span class={t.mono17}>{option.code}</span>
+            <!-- 品番の無い候補(シリーズ、シタデルなど)で、空の要素に列間が付いて文字がずれないようにする -->
+            {#if option.code}<span class={t.mono17}>{option.code}</span>{/if}
             <Combobox.ItemText class={t.dns17}>{option.text}</Combobox.ItemText>
           </span>
           {#if option.detail}<span class={cx(t.dns16, css({ color: "sub" }))}>{option.detail}</span
