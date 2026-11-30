@@ -149,14 +149,17 @@
     {/if}
   </Combobox.Control>
   <!-- 候補は入力欄の下にそのまま並べる(浮かせると仮想キーボードと重なるため) -->
+  <!-- 候補も入力も無いときは、枠だけの空の一覧を出さない -->
   <Combobox.Content
-    class={css({
-      border: "2px solid token(colors.ink)",
-      rounded: "8px",
-      maxH: "360px",
-      overflowY: "auto",
-      _closed: { display: "none" },
-    })}
+    class={shown.length === 0 && !value.trim()
+      ? css({ display: "none" })
+      : css({
+          border: "2px solid token(colors.ink)",
+          rounded: "8px",
+          maxH: "360px",
+          overflowY: "auto",
+          _closed: { display: "none" },
+        })}
   >
     {#each shown as option (option.key)}
       <Combobox.Item item={option} class={option.count === undefined ? plain : counted}>
