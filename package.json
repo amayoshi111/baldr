@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "vp dev",
-    "build": "bun run gen && vp build",
+    "build": "vp build",
     "preview": "wrangler dev --port 4173",
     "prepare": "(svelte-kit sync || echo '') && panda codegen",
     "check": "bun run gen && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
