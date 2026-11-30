@@ -46,7 +46,7 @@
   };
   // 公開データに無いメーカーは、候補が登録履歴からしか出ない(読み込む前と失敗したときは判定しない)
   const noCatalog = $derived(
-    catalog.length > 0 && (other || (maker !== "" && !catalog.some(([name]) => name === maker))),
+    catalog.length > 0 && (other || maker !== "") && !catalog.some(([name]) => name === maker),
   );
   // 入力したことのあるメーカー名。表記ゆれで別の塗料にならないよう候補に出す
   const otherMakers = $derived(
