@@ -1,3 +1,5 @@
+import { normalize } from "#lib/match.ts";
+
 export type Paint = {
   id: number;
   maker: string;
@@ -13,6 +15,9 @@ export type Paint = {
 export type NewPaint = Pick<Paint, "maker" | "name"> &
   Partial<Pick<Paint, "series" | "code" | "quantity" | "memo">>;
 
+// 入力の誤り。画面にそのまま表示してよいメッセージを持つ
+export class InputError extends Error {}
+
 const validQuantity = (n: number) => Number.isInteger(n) && n >= 1;
 
 // 所有数は数百件の想定。全件を返し、絞り込みはブラウザ側で行う
@@ -20,35 +25,79 @@ export const listPaints = async (db: D1Database) =>
   (await db.prepare("SELECT * FROM paints ORDER BY maker, series, code, name").all<Paint>())
     .results;
 
-// 同じ塗料を再登録したら行を増やさず本数を足す
+// 同じ塗料を再登録したら行を増やさず本数を足す(メモは捨てずに後ろへ足す)
 export const addPaint = async (db: D1Database, input: NewPaint) => {
   const maker = input.maker.trim();
   const name = input.name.trim();
   const quantity = input.quantity ?? 1;
-  if (!maker || !name) throw new Error("メーカーと色名は必須");
-  if (!validQuantity(quantity)) throw new Error("本数は1以上の整数");
+  if (!maker || !name) throw new InputError("メーカーと色名は必須");
+  if (!validQuantity(quantity)) throw new InputError("本数は1以上の整数");
+  const series = input.series?.trim() ?? "";
+  const code = input.code?.trim() ?? "";
+  const memo = input.memo?.trim() ?? "";
+  // 一意制約は完全一致なので、表記ゆれ(xf-1 と XF-1 など)はここで同じ塗料とみなす
+  const same = (
+    await db
+      .prepare("SELECT id, series, code, name FROM paints WHERE maker = ?")
+      .bind(maker)
+      .all<Pick<Paint, "id" | "series" | "code" | "name">>()
+  ).results.find(
+    (p) =>
+      normalize(p.series) === normalize(series) &&
+      normalize(p.code) === normalize(code) &&
+      normalize(p.name) === normalize(name),
+  );
+  if (same) {
+    await db
+      .prepare(
+        `UPDATE paints SET quantity = quantity + ?1,
+           memo = CASE WHEN ?2 = '' THEN memo WHEN memo = '' THEN ?2 ELSE memo || ' ' || ?2 END
+         WHERE id = ?3`,
+      )
+      .bind(quantity, memo, same.id)
+      .run();
+    return;
+  }
   await db
     .prepare(
       `INSERT INTO paints (maker, series, code, name, quantity, memo) VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT (maker, series, code, name) DO UPDATE SET quantity = quantity + excluded.quantity`,
+       ON CONFLICT (maker, series, code, name) DO UPDATE SET quantity = quantity + excluded.quantity,
+         memo = CASE WHEN excluded.memo = '' THEN memo WHEN memo = '' THEN excluded.memo
+                ELSE memo || ' ' || excluded.memo END`,
     )
-    .bind(
-      maker,
-      input.series?.trim() ?? "",
-      input.code?.trim() ?? "",
-      name,
-      quantity,
-      input.memo?.trim() ?? "",
-    )
+    .bind(maker, series, code, name, quantity, memo)
     .run();
 };
 
-export const updatePaint = async (db: D1Database, id: number, quantity: number, memo: string) => {
-  if (!validQuantity(quantity)) throw new Error("本数は1以上の整数");
-  await db
-    .prepare("UPDATE paints SET quantity = ?, memo = ? WHERE id = ?")
-    .bind(quantity, memo.trim(), id)
+export const getPaint = (db: D1Database, id: number) =>
+  db.prepare("SELECT * FROM paints WHERE id = ?").bind(id).first<Paint>();
+
+// 画面の値で上書きすると、別の画面で再登録した分を失うため、増減だけを受け取って足す
+export const changeQuantity = async (db: D1Database, id: number, change: number) => {
+  if (change !== 1 && change !== -1) throw new InputError("本数は1本ずつ増減する");
+  const { meta } = await db
+    .prepare("UPDATE paints SET quantity = quantity + ?1 WHERE id = ?2 AND quantity + ?1 >= 1")
+    .bind(change, id)
     .run();
+  if (meta.changes === 0) throw new InputError("本数は1本より減らせない");
+};
+
+export const updatePaint = async (
+  db: D1Database,
+  id: number,
+  input: Pick<Paint, "series" | "code" | "name" | "memo">,
+) => {
+  const name = input.name.trim();
+  if (!name) throw new InputError("色名は必須");
+  try {
+    await db
+      .prepare("UPDATE paints SET series = ?, code = ?, name = ?, memo = ? WHERE id = ?")
+      .bind(input.series.trim(), input.code.trim(), name, input.memo.trim(), id)
+      .run();
+  } catch (error) {
+    if (String(error).includes("UNIQUE")) throw new InputError("同じ塗料が既に登録されている");
+    throw error;
+  }
 };
 
 export const deletePaint = async (db: D1Database, id: number) => {

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 現状
 
-D1 のスキーマとサーバー側の関数(`src/lib/server/paints.ts`)まで。画面、画像アップロード、認証、デプロイ用のワークフローは未実装。
+一覧・照合・詳細・登録の画面まで。画像アップロード(写真)、認証、デプロイ用のワークフローは未実装。
 リモートの D1 は未作成で、`wrangler.jsonc` に `database_id` が無い(追記するとローカルの DB が別ファイルに切り替わるので `db:migrate` をやり直す)。
 
 ## コマンド
@@ -101,6 +101,25 @@ D1 に Worker からバインディングで接続する。
 - https://developers.cloudflare.com/d1/platform/pricing/
 - https://developers.cloudflare.com/d1/platform/limits/
 - https://developers.cloudflare.com/r2/pricing/
+
+## 画面とスタイル
+
+画面デザインは claude.ai のキャンバス「baldr 画面デザイン」が元。白地に黒(`ink`)の2色で、所有本数は黒地の数字、0本は斜線の枠で示す。
+
+- `src/routes/(list)/+layout.svelte` が一覧と照合を描く。詳細(`paints/[id]`)はその子で、モバイルでは全画面、768px 以上では右の列に出る
+- 照合(`src/lib/match.ts`)は、実行のたびに `/api/paints` から最新の所有塗料を取り直して判定する。
+  取得に失敗したら「確認できない」を出し、手元の古い一覧では判定しない(買い足した分の見落としを防ぐため)
+- 照合と補完の絞り込みは `normalize()` で表記ゆれ(全角半角、大文字小文字、空白、ハイフン)を吸収する
+- 登録で所有済みの候補を選んだら、新規登録にせず詳細画面へ進める
+- 色(`ink` など)は `panda.config.ts` のトークン、文字組みと共通の形は `src/lib/ui.ts`。名前はデザイン側の呼び名に合わせている
+- Panda CSS は `@pandacss/vite` で組み込み、生成物 `styled-system/` は `bun install`(`prepare`)が作る。import は `#styled-system/css`
+- `css()` の引数はビルド時に決まる値で書く(実行時の値を渡すと CSS が出力されない)。状態で切り替えるときは別々の `css()` を選ぶ。
+  同じプロパティを上書きしたいときは `cx()` で重ねず、1つの `css()` に書く
+- 入力補完は `src/lib/components/Suggest.svelte`(Ark UI の Combobox)。候補に無い値もそのまま送信される(`allowCustomValue`)
+- フォームは `use:enhance` で `update({ reset: false })` を使う(既定の初期化は、値を変えていない入力欄を空にしてしまう)
+- `#lib/...` の import は拡張子まで書く(`#lib/server/paints.ts`)
+
+https://panda-css.com/docs/installation/svelte / https://ark-ui.com/svelte/docs/components/combobox
 
 ## 未決定事項(実装前に所有者へ確認すること)
 

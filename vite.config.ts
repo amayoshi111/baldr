@@ -1,5 +1,6 @@
 import adapter from "@sveltejs/adapter-cloudflare";
 import { sveltekit } from "@sveltejs/kit/vite";
+import pandacss from "@pandacss/vite";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
@@ -12,9 +13,13 @@ export default defineConfig({
       },
       adapter: adapter(),
     }),
+    pandacss(),
   ],
+  // Panda CSS の生成物。src の外にあるので開発サーバーに読み取りを許可する
+  server: { fs: { allow: ["styled-system"] } },
   // .svelte の整形は既定で無効のため明示する。lint は <script> だけが対象
-  fmt: { svelte: true, ignorePatterns: ["*.md", "static/catalog.json"] },
+  fmt: { svelte: true, ignorePatterns: ["*.md", "static/catalog.json", "styled-system"] },
+  lint: { ignorePatterns: ["styled-system"] },
   test: {
     expect: { requireAssertions: true },
     projects: [

@@ -1,7 +1,15 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { getPlatformProxy } from "wrangler";
-import { addPaint, deletePaint, listPaints, updatePaint } from "./paints";
+import {
+  addPaint,
+  changeQuantity,
+  deletePaint,
+  getPaint,
+  listPaints,
+  updatePaint,
+  InputError,
+} from "./paints";
 
 let proxy: Awaited<ReturnType<typeof getPlatformProxy<Env>>>;
 
@@ -26,13 +34,41 @@ test("登録・再登録・更新・削除", async () => {
   ]);
   expect(paints[0].purchased_at).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
 
-  await updatePaint(db, paints[1].id, 1, "残り少ない");
+  const tamiya = paints[1];
+  await changeQuantity(db, tamiya.id, -1);
+  await changeQuantity(db, tamiya.id, -1);
+  await updatePaint(db, tamiya.id, { ...tamiya, memo: "残り少ない" });
+  // 同じメーカーの別の塗料を、既にある塗料と同じ内容には変えられない
+  await addPaint(db, { maker: "タミヤ", code: "XF-2", name: "Flat white" });
+  const white = (await listPaints(db)).find((p) => p.code === "XF-2")!;
+  await expect(updatePaint(db, white.id, { ...tamiya })).rejects.toThrow("既に登録");
+  await deletePaint(db, white.id);
   await deletePaint(db, paints[0].id);
   paints = await listPaints(db);
   expect(paints).toHaveLength(1);
-  expect(paints[0]).toMatchObject({ quantity: 1, memo: "残り少ない" });
+
+  // 再登録ではメモを捨てずに足す
+  await addPaint(db, { maker: "タミヤ", code: "XF-1", name: "Flat black", memo: "2本目" });
+  expect(await getPaint(db, tamiya.id)).toMatchObject({ quantity: 2, memo: "残り少ない 2本目" });
+  expect(await getPaint(db, 999)).toBeNull();
+
+  // 1本から減らすのは入力の誤りとして返す
+  await changeQuantity(db, tamiya.id, -1);
+  await expect(changeQuantity(db, tamiya.id, -1)).rejects.toThrow(InputError);
+  await changeQuantity(db, tamiya.id, 1);
 
   await expect(addPaint(db, { maker: " ", name: "x" })).rejects.toThrow();
   await expect(addPaint(db, { maker: "a", name: "x", quantity: 0 })).rejects.toThrow();
-  await expect(updatePaint(db, paints[0].id, 1.5, "")).rejects.toThrow();
+  await expect(changeQuantity(db, tamiya.id, 2)).rejects.toThrow(InputError);
+  // 画面の表示が古くても、増減は現在の本数に足される
+  await changeQuantity(db, tamiya.id, 1);
+  expect(await getPaint(db, tamiya.id)).toMatchObject({ quantity: 3 });
+});
+
+test("XF-1 のあとに xf-1 を登録しても1行で2本", async () => {
+  const db = proxy.env.DB;
+  await addPaint(db, { maker: "ゆれ確認", code: "XF-1", name: "Flat black" });
+  await addPaint(db, { maker: "ゆれ確認", code: "xf-1", name: "flat black", memo: "追加" });
+  const rows = (await listPaints(db)).filter((p) => p.maker === "ゆれ確認");
+  expect(rows).toMatchObject([{ code: "XF-1", quantity: 2, memo: "追加" }]);
 });

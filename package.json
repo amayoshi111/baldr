@@ -5,13 +5,14 @@
   "type": "module",
   "imports": {
     "#lib": "./src/lib/index.js",
-    "#lib/*": "./src/lib/*"
+    "#lib/*": "./src/lib/*",
+    "#styled-system/*": "./styled-system/*/index.js"
   },
   "scripts": {
     "dev": "vp dev",
     "build": "bun run gen && vp build",
     "preview": "wrangler dev --port 4173",
-    "prepare": "svelte-kit sync || echo ''",
+    "prepare": "(svelte-kit sync || echo '') && panda codegen",
     "check": "bun run gen && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
     "lint": "vp check --deny-warnings",
@@ -23,6 +24,11 @@
     "gen:catalog": "bun scripts/build-catalog.ts"
   },
   "devDependencies": {
+    "@ark-ui/svelte": "^5.25.2",
+    "@pandacss/dev": "^2.6.0",
+    "@pandacss/preset-base": "^2.6.0",
+    "@pandacss/preset-panda": "^2.6.0",
+    "@pandacss/vite": "^2.6.0",
     "@sveltejs/adapter-cloudflare": "^9.0.0",
     "@sveltejs/kit": "^3.2.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.1",

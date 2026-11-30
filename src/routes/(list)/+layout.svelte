@@ -1,0 +1,475 @@
+<script lang="ts">
+  import { onMount, untrack } from "svelte";
+  import { page } from "$app/state";
+  import PaintRow from "#lib/components/PaintRow.svelte";
+  import Ruler from "#lib/components/Ruler.svelte";
+  import { match, normalize, registerHref, type Row } from "#lib/match.ts";
+  import { center, grid4, hatch, heading, MAKERS, pill, segment, solid, t } from "#lib/ui.ts";
+  import { css, cx } from "#styled-system/css";
+  import type { LayoutProps } from "./$types";
+
+  let { data, children }: LayoutProps = $props();
+
+  // 入力補完と照合に使う公開データ。1行は [メーカー, シリーズ, 品番, 色名]
+  let catalog = $state<string[][]>([]);
+  onMount(async () => {
+    const res = await fetch("/catalog.json").catch(() => null);
+    if (res?.ok) catalog = await res.json();
+  });
+
+  let maker = $state<string | null>(null);
+  let query = $state("");
+  type Verdict =
+    | { q: string; unknown: true }
+    | ({ q: string; unknown: false } & ReturnType<typeof match>);
+  let verdict = $state<Verdict | null>(null);
+  let checking = $state(false);
+  // 後から始めた照合や clear() の後に、遅れて届いた古い応答で判定を上書きしないための番号
+  let last = 0;
+
+  // 照合のたびに最新の所有塗料を取り直す。取れなければ「確認できない」とし、古い一覧では判定しない
+  const check = async (event?: Event, q = query.trim()) => {
+    event?.preventDefault();
+    const seq = ++last;
+    // 記号だけの入力は空文字になり、全件に一致してしまう
+    if (!normalize(q)) return void ((verdict = null), (checking = false));
+    checking = true;
+    let next: Verdict;
+    try {
+      const res = await fetch("/api/paints");
+      if (!res.ok) throw new Error(String(res.status));
+      next = { q, unknown: false, ...match(q, await res.json(), catalog) };
+    } catch {
+      next = { q, unknown: true };
+    }
+    if (seq !== last) return;
+    verdict = next;
+    checking = false;
+  };
+  // 詳細で本数の変更や削除をして一覧が読み直されたら、表示中の判定も取り直す
+  $effect(() => {
+    void data.paints;
+    untrack(() => {
+      // 照合中は割り込まない(利用者が始めた照合の応答を捨てないため)
+      if (verdict && !checking) check(undefined, verdict.q);
+    });
+  });
+  const clear = () => {
+    last++;
+    query = "";
+    verdict = null;
+    checking = false;
+  };
+
+  const sum = (rows: Row[]) => rows.reduce((total, row) => total + row.quantity, 0);
+  const tally = (rows: Row[]) => `${rows.length}種 ${sum(rows)}本`;
+  const sub = (row: Row) => [row.maker, row.series].filter(Boolean).join("・");
+
+  // メーカー → シリーズの順にまとめる(サーバーが同じ順に並べて返す)
+  const groups = $derived.by(() => {
+    const makers = new Map<string, Map<string, Row[]>>();
+    for (const paint of data.paints) {
+      if (maker && paint.maker !== maker) continue;
+      const series = makers.get(paint.maker) ?? new Map<string, Row[]>();
+      makers.set(
+        paint.maker,
+        series.set(paint.series, [...(series.get(paint.series) ?? []), paint]),
+      );
+    }
+    return makers;
+  });
+
+  const onDetail = $derived(page.route.id?.endsWith("[id]") ?? false);
+  const currentId = $derived(onDetail ? Number(page.params.id) : null);
+
+  const sectionTitle = cx(
+    t.std17,
+    css({ pt: "16px", pb: "8px", borderBottom: "2px solid token(colors.ink)" }),
+  );
+  const verdictBox = css({
+    px: "16px",
+    py: "24px",
+    display: "flex",
+    flexDirection: "column",
+    gap: "16px",
+  });
+</script>
+
+<svelte:head><title>baldr</title></svelte:head>
+
+<div
+  class={css({
+    minH: "100dvh",
+    display: "flex",
+    flexDirection: "column",
+    md: { display: "grid", gridTemplateColumns: "240px minmax(0, 1fr) 384px", alignItems: "start" },
+  })}
+>
+  <!-- デスクトップ: 左のメニュー -->
+  <nav
+    aria-label="メニュー"
+    class={css({
+      hideBelow: "md",
+      position: "sticky",
+      top: "0",
+      p: "32px 16px",
+      display: "flex",
+      flexDirection: "column",
+      gap: "24px",
+    })}
+  >
+    <span class={t.mono17}>baldr</span>
+    <div>
+      <span class={t.dsp64}>{sum(data.paints)}</span><span class={t.std28}>本</span>
+      <div class={t.mono16}>{data.paints.length}種</div>
+    </div>
+    <a href="/register" class={cx(t.oln16, pill, solid)}>塗料を登録</a>
+    <div
+      role="group"
+      aria-labelledby="nav-maker"
+      class={css({ display: "flex", flexDirection: "column" })}
+    >
+      <h2 id="nav-maker" class={t.std17}>メーカー</h2>
+      {#each [{ name: null, label: "すべて" }, ...MAKERS.map( (m) => ({ name: m.name, label: m.name }) )] as item (item.label)}
+        <button
+          type="button"
+          aria-pressed={maker === item.name}
+          onclick={() => (maker = item.name)}
+          class={cx(
+            t.dns16,
+            heading,
+            css({
+              minH: "44px",
+              px: "8px",
+              cursor: "pointer",
+              _pressed: { bg: "ink", color: "paper", fontWeight: "700" },
+            }),
+          )}
+        >
+          <span>{item.label}</span>
+          <span class={t.mono16}
+            >{sum(data.paints.filter((p) => !item.name || p.maker === item.name))}</span
+          >
+        </button>
+      {/each}
+    </div>
+  </nav>
+
+  <!-- 一覧と照合。モバイルで詳細を開いている間は隠す -->
+  <div
+    class={cx(
+      css({
+        flex: "1",
+        display: "flex",
+        flexDirection: "column",
+        minH: "100dvh",
+        md: { borderInline: "2px solid token(colors.ink)" },
+      }),
+      onDetail && css({ hideBelow: "md" }),
+    )}
+  >
+    <header
+      class={css({
+        hideFrom: "md",
+        p: "16px 16px 0",
+        display: "flex",
+        flexDirection: "column",
+        gap: "8px",
+      })}
+    >
+      <div class={heading}>
+        <span class={t.mono17}>baldr</span>
+        <span class={t.mono16}>{tally(data.paints)}</span>
+      </div>
+      <Ruler />
+    </header>
+
+    <!-- 差し込まれた要素は読み上げられないことがあるため、常にある要素を読み上げ対象にする -->
+    <div aria-live="polite" class={css({ display: "contents" })}>
+      {#if verdict?.unknown}
+        <section
+          role="alert"
+          aria-label="判定"
+          class={cx(verdictBox, css({ borderBottom: "2px solid token(colors.ink)" }))}
+        >
+          <div class={heading}>
+            <span class={t.oln16}>判定</span>
+            <span class={cx(t.mono16, css({ color: "sub" }))}>入力 {verdict.q}</span>
+          </div>
+          <div class={cx(grid4, css({ alignItems: "baseline" }))}>
+            <span class={cx(t.dsp64, center, css({ border: "2px dashed token(colors.ink)" }))}
+              >?</span
+            >
+            <h1 class={cx(t.std28, css({ gridColumn: "span 3" }))}>確認できない</h1>
+          </div>
+          <div>
+            <p class={cx(t.std17, css({ color: "danger" }))}>通信に失敗しました</p>
+            <p class={t.std16}>
+              持っているかどうかは<strong>まだ不明</strong
+              >です。「持っていない」という意味ではありません。
+            </p>
+          </div>
+          <button
+            type="button"
+            class={cx(t.oln16, pill, solid, css({ h: "56px", rounded: "28px" }))}
+            onclick={() => check()}
+            disabled={checking}
+          >
+            もう一度照合する
+          </button>
+        </section>
+      {:else if verdict && verdict.hits.length > 0}
+        <section aria-label="判定" class={cx(verdictBox, solid)}>
+          <div class={heading}>
+            <span class={t.oln16}>判定</span>
+            <span class={cx(t.mono16, css({ color: "subOnInk" }))}>入力 {verdict.q}</span>
+          </div>
+          <div class={cx(grid4, css({ alignItems: "baseline" }))}>
+            <span class={css({ whiteSpace: "nowrap" })}
+              ><span class={t.dsp64}>{verdict.total}</span><span class={t.std28}>本</span></span
+            >
+            <h1 class={cx(t.std28, css({ gridColumn: "span 3" }))}>持っている</h1>
+          </div>
+          {#each verdict.hits as hit (hit.id)}
+            <a
+              href="/paints/{hit.id}"
+              class={css({
+                display: "flex",
+                flexDirection: "column",
+                gap: "4px",
+                borderTop: "1px solid #767676",
+                pt: "16px",
+              })}
+            >
+              <span
+                class={css({
+                  display: "flex",
+                  alignItems: "baseline",
+                  flexWrap: "wrap",
+                  columnGap: "8px",
+                })}
+              >
+                <span class={t.mono17}>{hit.code}</span><span class={t.dns17}>{hit.name}</span>
+                <span class={t.mono16}>{hit.quantity}本</span>
+              </span>
+              <span class={cx(t.dns16, css({ color: "subOnInk" }))}>{sub(hit)}</span>
+              {#if hit.memo}<span class={cx(t.dns16, css({ color: "subOnInk" }))}
+                  >メモ:{hit.memo}</span
+                >{/if}
+            </a>
+          {/each}
+        </section>
+      {:else if verdict}
+        <section
+          aria-label="判定"
+          class={cx(verdictBox, css({ borderBottom: "2px solid token(colors.ink)" }))}
+        >
+          <div class={heading}>
+            <span class={t.oln16}>判定</span>
+            <span class={cx(t.mono16, css({ color: "sub" }))}>入力 {verdict.q}</span>
+          </div>
+          <div class={cx(grid4, css({ alignItems: "baseline" }))}>
+            <span class={cx(t.dsp64, hatch, center)}>0</span>
+            <h1 class={cx(t.std28, css({ gridColumn: "span 3" }))}>持っていない</h1>
+          </div>
+          <p class={t.std16}>一致する塗料は、所有リストにありません。</p>
+        </section>
+      {/if}
+    </div>
+    {#if verdict?.unknown}
+      <main class={css({ flex: "1", p: "24px 16px 0" })}>
+        <h2 class={t.std17}>前回の結果は表示しません</h2>
+        <p class={t.std16}>
+          古い一覧では、買い足した分を見落とします。電波の届く場所で照合し直してください。
+        </p>
+      </main>
+    {:else if verdict && verdict.hits.length > 0}
+      <main class={css({ flex: "1", px: "16px" })}>
+        {#if verdict.sameCode.length}
+          <h2 class={sectionTitle}>同じ品番の別シリーズ</h2>
+          {#each verdict.sameCode as row (row)}<PaintRow {row} sub={sub(row)} />{/each}
+        {/if}
+        {#if verdict.near.length}
+          <h2 class={sectionTitle}>品番が近い塗料</h2>
+          {#each verdict.near.slice(0, 10) as row (row)}<PaintRow {row} sub={sub(row)} />{/each}
+        {/if}
+      </main>
+    {:else if verdict}
+      <main class={css({ flex: "1", px: "16px" })}>
+        {#if verdict.candidates.length}
+          <h2 class={sectionTitle}>マスターの候補 {verdict.candidates.length}種</h2>
+          {#each verdict.candidates.slice(0, 20) as row (row)}<PaintRow
+              {row}
+              sub={sub(row)}
+            />{/each}
+        {/if}
+        <div class={css({ display: "flex", flexDirection: "column", gap: "8px", py: "24px" })}>
+          <p class={t.std16}>候補にない塗料は手入力で登録できます。</p>
+          <a href={registerHref({ name: verdict.q })} class={cx(t.oln16, pill)}>手入力で登録する</a>
+        </div>
+      </main>
+    {:else}
+      <main class={css({ flex: "1", px: "16px", pb: "16px" })}>
+        {#each groups as [makerName, seriesMap] (makerName)}
+          <div
+            class={cx(
+              heading,
+              css({ pt: "16px", pb: "8px", borderBottom: "2px solid token(colors.ink)" }),
+            )}
+          >
+            <h1 class={t.std28}>{makerName}</h1>
+            <span class={t.mono16}>{tally([...seriesMap.values()].flat())}</span>
+          </div>
+          {#each seriesMap as [seriesName, rows] (seriesName)}
+            <div
+              class={cx(
+                heading,
+                css({ pt: "16px", pb: "8px", borderBottom: "1px solid token(colors.rule)" }),
+              )}
+            >
+              <h2 class={t.std17}>{seriesName || "シリーズ未設定"}</h2>
+              <span class={cx(t.mono16, css({ color: "sub" }))}>{tally(rows)}</span>
+            </div>
+            {#each rows as row (row.id)}<PaintRow {row} current={row.id === currentId} />{/each}
+          {/each}
+        {:else}
+          <p class={cx(t.std16, css({ py: "24px" }))}>
+            {maker ? `${maker}の塗料は登録されていません。` : "まだ塗料が登録されていません。"}
+          </p>
+        {/each}
+      </main>
+    {/if}
+
+    <!-- モバイル: 親指の届く画面下に固定。デスクトップ: 一覧の上 -->
+    <footer
+      class={css({
+        position: "sticky",
+        bottom: "0",
+        p: "16px",
+        bg: "paper",
+        borderTop: "2px solid token(colors.ink)",
+        display: "flex",
+        flexDirection: "column",
+        gap: "8px",
+        md: {
+          order: "-1",
+          top: "0",
+          bottom: "auto",
+          borderTopWidth: "0",
+          borderBottom: "2px solid token(colors.ink)",
+        },
+      })}
+    >
+      {#if !verdict}
+        <div
+          role="group"
+          aria-label="メーカーで絞り込む"
+          class={css({
+            display: "grid",
+            gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+            hideFrom: "md",
+          })}
+        >
+          {#each MAKERS as item (item.name)}
+            <button
+              type="button"
+              aria-pressed={maker === item.name}
+              onclick={() => (maker = maker === item.name ? null : item.name)}
+              class={cx(t.oln16, segment)}
+            >
+              {item.short}
+            </button>
+          {/each}
+        </div>
+      {/if}
+      <form role="search" onsubmit={check} class={css({ display: "flex", gap: "8px" })}>
+        <div class={css({ flex: "1", minW: "0", display: "flex" })}>
+          <label
+            for="q"
+            class={cx(t.oln16, solid, center, css({ gap: "8px", px: "12px", roundedLeft: "8px" }))}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              aria-hidden="true"
+            >
+              <circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5 21 21"></path>
+            </svg>
+            照合
+          </label>
+          <input
+            id="q"
+            name="q"
+            type="text"
+            inputmode="search"
+            enterkeyhint="search"
+            placeholder="品番か色名"
+            autocomplete="off"
+            bind:value={query}
+            class={css({
+              flex: "1",
+              minW: "0",
+              h: "56px",
+              px: "12px",
+              fontSize: "17px",
+              border: "2px solid token(colors.ink)",
+              borderLeftWidth: "0",
+              roundedRight: query ? "0" : "8px",
+            })}
+          />
+          {#if query}
+            <button
+              type="button"
+              aria-label="入力を消す"
+              onclick={clear}
+              class={cx(
+                center,
+                css({
+                  w: "48px",
+                  h: "56px",
+                  border: "2px solid token(colors.ink)",
+                  borderLeftWidth: "0",
+                  roundedRight: "8px",
+                  cursor: "pointer",
+                }),
+              )}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                aria-hidden="true"
+              >
+                <path d="M5 5l14 14M19 5L5 19"></path>
+              </svg>
+            </button>
+          {/if}
+        </div>
+        <a
+          href="/register"
+          class={cx(
+            t.oln16,
+            solid,
+            center,
+            css({ hideFrom: "md", w: "64px", h: "56px", rounded: "8px" }),
+          )}>登録</a
+        >
+      </form>
+    </footer>
+  </div>
+
+  <!-- 詳細。モバイルでは全画面、デスクトップでは右の列 -->
+  <aside
+    aria-label="選択中の塗料"
+    class={cx(css({ md: { position: "sticky", top: "0" } }), !onDetail && css({ hideBelow: "md" }))}
+  >
+    {@render children()}
+  </aside>
+</div>
