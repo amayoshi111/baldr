@@ -86,3 +86,13 @@ test("編集でも、表記ゆれで既にある塗料と同じ内容には変�
   await updatePaint(db, black.id, { ...black, code: "xf-1" });
   expect(await getPaint(db, black.id)).toMatchObject({ code: "xf-1" });
 });
+
+test("削除済みの塗料の本数を変えると、登録されていないと返す", async () => {
+  const db = proxy.env.DB;
+  await addPaint(db, { maker: "削除確認", name: "Flat black" });
+  const [paint] = (await listPaints(db)).filter((p) => p.maker === "削除確認");
+  await deletePaint(db, paint.id);
+  const result = changeQuantity(db, paint.id, 1);
+  await expect(result).rejects.toThrow(InputError);
+  await expect(result).rejects.toThrow("登録されていません");
+});
