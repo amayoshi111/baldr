@@ -135,7 +135,7 @@ https://panda-css.com/docs/installation/svelte / https://ark-ui.com/svelte/docs/
 候補は二つの合成: 公開データセット [Arcturus5404/miniature-paints](https://github.com/Arcturus5404/miniature-paints)(MIT ライセンス)と、利用者自身の登録履歴。
 
 - データセットの色名は英語のみで、日本語名は無い。日本語の色名は登録履歴からしか補完されない
-- データセットに収録があるのは GSIクレオス・ファレホ・シタデル・タミヤの4社だけ。ガイアノーツ・ターナー・ホルベインと、ほかのメーカーは候補が登録履歴からしか出ない。
+- 対象の7社のうち、データセットに収録があるのは GSIクレオス・ファレホ・シタデル・タミヤの4社。ガイアノーツ・ターナー・ホルベインと、ほかのメーカーは候補が登録履歴からしか出ない。
   登録画面は、選んだメーカーの行が `catalog.json` に無ければその旨を出す
   https://github.com/Arcturus5404/miniature-paints/tree/main/paints
 - データセットに無い塗料も手入力で登録できること(補完は補助であり、登録の前提条件にしない)
