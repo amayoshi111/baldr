@@ -38,10 +38,12 @@
   } = $props();
 
   let open = $state(false);
+  // 候補を開くボタンで開いたときは、入力済みの値で絞り込まずに全部出す(別の候補に変えられるように)
+  let all = $state(false);
 
   // 表記ゆれを吸収して絞り込み、描画が重くならない件数まで出す
   const shown = $derived.by(() => {
-    const q = normalize(value);
+    const q = all ? "" : normalize(value);
     const hit: T[] = [];
     for (const option of options) {
       if (normalize(`${option.code ?? ""}${option.text}`).includes(q) && hit.push(option) >= 50)
@@ -95,8 +97,12 @@
   {required}
   bind:inputValue={value}
   bind:open
+  onOpenChange={(details) => (all = details.open && details.reason === "trigger-click")}
+  onInputValueChange={(details) => {
+    if (details.reason === "input-change") all = false;
+  }}
   allowCustomValue
-  openOnClick
+  openOnClick={options.length > 0}
   selectionBehavior="replace"
   onSelect={({ itemValue }) => {
     const option = shown.find((o) => o.key === itemValue);
@@ -121,8 +127,10 @@
       class={openLabel ? beforeOpen : field}
     />
     {#if openLabel}
+      <!-- 候補が無いときは開いても何も出ないので、押せなくする -->
       <Combobox.Trigger
         aria-label={openLabel}
+        disabled={options.length === 0}
         class={css({
           display: "flex",
           alignItems: "center",
@@ -134,6 +142,7 @@
           borderLeftWidth: "0",
           roundedRight: "8px",
           cursor: "pointer",
+          _disabled: { color: "rule", cursor: "default" },
         })}
       >
         <svg
