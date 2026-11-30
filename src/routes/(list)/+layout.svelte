@@ -82,6 +82,12 @@
         series.set(paint.series, [...(series.get(paint.series) ?? []), paint]),
       );
     }
+    // サーバーの並びは文字列順(XF-1, XF-10, XF-2)なので、照合結果と同じく品番の数字の大小で並べ直す
+    for (const series of makers.values()) {
+      for (const rows of series.values()) {
+        rows.sort((a, b) => a.code.localeCompare(b.code, "ja", { numeric: true }));
+      }
+    }
     return makers;
   });
 
