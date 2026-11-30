@@ -24,6 +24,7 @@
     value = $bindable(""),
     required = true,
     openLabel = "",
+    asIs = "のまま登録する",
     onpick,
   }: {
     label: string;
@@ -34,6 +35,8 @@
     required?: boolean;
     // 渡すと入力欄の右に候補を開くボタンを置く。値はボタンの読み上げ名
     openLabel?: string;
+    // 候補に無い値をそのまま使う行の文言。「値」の後ろに続ける
+    asIs?: string;
     onpick?: (option: T) => void;
   } = $props();
 
@@ -207,7 +210,7 @@
         )}
         onclick={() => (open = false)}
       >
-        「{value.trim()}」のまま登録する
+        「{value.trim()}」{asIs}
       </button>
     {/if}
   </Combobox.Content>

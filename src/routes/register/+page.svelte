@@ -197,6 +197,7 @@
       options={seriesOptions}
       bind:value={series}
       openLabel="シリーズの候補を開く"
+      asIs="のまま入力する"
     />
 
     <div class={stack}>
