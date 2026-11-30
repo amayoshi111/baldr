@@ -31,6 +31,10 @@
     other = name === null;
     maker = name ?? "";
   };
+  // 公開データに無いメーカーは、候補が登録履歴からしか出ない(読み込む前と失敗したときは判定しない)
+  const noCatalog = $derived(
+    catalog.length > 0 && (other || (maker !== "" && !catalog.some(([name]) => name === maker))),
+  );
   // 入力したことのあるメーカー名。表記ゆれで別の塗料にならないよう候補に出す
   const otherMakers = $derived(
     [...new Set(data.paints.map((p) => p.maker))].filter((name) => !MAKERS.includes(name)),
@@ -144,6 +148,12 @@
         <datalist id="maker-names">
           {#each otherMakers as name (name)}<option value={name}></option>{/each}
         </datalist>
+      {/if}
+      {#if noCatalog}
+        <p class={cx(t.std16, css({ color: "sub" }))}>
+          {other ? "ほかのメーカー" : maker}は補完用のデータがありません。<br
+          />候補は自分の登録履歴から出ます。
+        </p>
       {/if}
       <input type="hidden" name="maker" value={maker} />
     </div>
