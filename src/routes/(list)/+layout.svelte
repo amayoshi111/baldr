@@ -36,6 +36,12 @@
     checking = true;
     let next: Verdict;
     try {
+      // 公開データが無いと、日本語名で登録した塗料を英語の色名で照合したときに「持っていない」と誤る
+      if (!catalog.length) {
+        const c = await fetch("/catalog.json");
+        if (!c.ok) throw new Error(String(c.status));
+        catalog = await c.json();
+      }
       const res = await fetch("/api/paints");
       if (!res.ok) throw new Error(String(res.status));
       next = { q, unknown: false, ...match(q, await res.json(), catalog) };
