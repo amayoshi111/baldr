@@ -154,7 +154,7 @@
       {/if}
       {#if noCatalog}
         <p class={cx(t.std16, css({ color: "sub" }))}>
-          {other ? "ほかのメーカー" : maker}は補完用のデータがありません。<br
+          {other ? "このメーカー" : maker}は補完用のデータがありません。<br
           />候補は自分の登録履歴から出ます。
         </p>
       {/if}
