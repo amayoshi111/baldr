@@ -105,6 +105,7 @@
     if (details.reason === "input-change") all = false;
   }}
   allowCustomValue
+  translations={{ resultsCount: (count) => `候補${count}件`, noResults: "候補なし" }}
   openOnClick={options.length > 0}
   selectionBehavior="replace"
   onSelect={({ itemValue }) => {
