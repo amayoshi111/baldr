@@ -65,6 +65,14 @@ export const heading = css({
   alignItems: "baseline",
 });
 
+// 入力欄の見出しの行。見出しのすぐ右に「※必須」か「任意」を添える
+export const labelRow = css({ display: "flex", alignItems: "baseline", gap: "8px" });
+export const mustMark = css({ color: "danger" });
+export const optionalMark = css({ color: "sub" });
+
+// 品番の入力欄など、文字組みは変えずに書体だけを等幅にする
+export const monoFamily = css({ fontFamily: mono });
+
 // 押して選ぶボタン(登録画面のメーカー)
 export const toggle = css({
   h: "48px",

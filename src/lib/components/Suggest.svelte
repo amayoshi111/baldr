@@ -13,7 +13,7 @@
   import { Combobox, createListCollection } from "@ark-ui/svelte/combobox";
   import { css, cx } from "#styled-system/css";
   import { normalize } from "#lib/match.ts";
-  import { field, t } from "#lib/ui.ts";
+  import { field, labelRow, mustMark, optionalMark, t } from "#lib/ui.ts";
   import Badge from "./Badge.svelte";
 
   let {
@@ -104,13 +104,22 @@
   }}
   class={css({ display: "flex", flexDirection: "column", gap: "8px" })}
 >
-  <div class={css({ display: "flex", justifyContent: "space-between", alignItems: "baseline" })}>
+  <div class={labelRow}>
     <Combobox.Label class={t.std17}>{label}</Combobox.Label>
-    <span class={t.std16}>{required ? "※必須" : "任意"}</span>
+    <span class={cx(t.std16, required ? mustMark : optionalMark)}
+      >{required ? "※必須" : "任意"}</span
+    >
   </div>
-  {#if help}<p class={t.std16}>{help}</p>{/if}
+  <!-- 改行(\n)はそのまま行を分ける -->
+  {#if help}<p id="{name}-help" class={cx(t.std16, css({ color: "sub", whiteSpace: "pre-line" }))}>
+      {help}
+    </p>{/if}
   <Combobox.Control class={css({ display: "flex" })}>
-    <Combobox.Input autocomplete="off" class={toggle ? beforeToggle : field} />
+    <Combobox.Input
+      autocomplete="off"
+      aria-describedby={help ? `${name}-help` : undefined}
+      class={toggle ? beforeToggle : field}
+    />
     {#if toggle}
       <Combobox.Trigger
         aria-label={toggle}

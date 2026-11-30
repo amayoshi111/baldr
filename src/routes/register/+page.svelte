@@ -7,7 +7,20 @@
   import Ruler from "#lib/components/Ruler.svelte";
   import Suggest, { type Option } from "#lib/components/Suggest.svelte";
   import { unowned, type Row } from "#lib/match.ts";
-  import { center, field, heading, MAKERS, pill, solid, stack, t, toggle } from "#lib/ui.ts";
+  import {
+    center,
+    field,
+    labelRow,
+    MAKERS,
+    monoFamily,
+    mustMark,
+    optionalMark,
+    pill,
+    solid,
+    stack,
+    t,
+    toggle,
+  } from "#lib/ui.ts";
   import { css, cx } from "#styled-system/css";
   import type { PageProps } from "./$types";
 
@@ -96,7 +109,7 @@
 
   <form
     method="POST"
-    class={css({ p: "16px", display: "flex", flexDirection: "column", gap: "24px" })}
+    class={css({ p: "16px 16px 24px", display: "flex", flexDirection: "column", gap: "24px" })}
     use:enhance={() => {
       busy = true;
       return async ({ update }) => {
@@ -108,8 +121,8 @@
     <h1 class={t.std28}>塗料を登録</h1>
 
     <div role="group" aria-labelledby="maker-label" class={stack}>
-      <div id="maker-label" class={heading}>
-        <span class={t.std17}>メーカー</span><span class={t.std16}>※必須</span>
+      <div id="maker-label" class={labelRow}>
+        <span class={t.std17}>メーカー</span><span class={cx(t.std16, mustMark)}>※必須</span>
       </div>
       <div
         class={css({
@@ -162,16 +175,17 @@
     </div>
 
     <div class={stack}>
+      <!-- うすめ液など、色の無い品物も登録するため「品名」とも呼ぶ -->
       <Suggest
-        label="色名"
-        help="品番でも探せます。候補にない塗料もそのまま登録できます。"
+        label="色名・品名"
+        help={"品番でも探せます。\n候補にない塗料もそのまま登録できます。"}
         name="name"
         {options}
         bind:value={name}
         onpick={pick}
       />
-      <p class={cx(t.std16, css({ color: "sub" }))}>
-        黒い数字は、持っている本数です。選ぶと新規登録にならず、本数を変更します。
+      <p class={t.std16}>
+        黒い数字は、持っている本数です。<br />選ぶと新規登録にならず、本数を変更します。
       </p>
     </div>
 
@@ -186,8 +200,10 @@
     />
 
     <div class={stack}>
-      <div class={heading}>
-        <label for="code" class={t.std17}>品番</label><span class={t.std16}>任意</span>
+      <div class={labelRow}>
+        <label for="code" class={t.std17}>品番</label><span class={cx(t.std16, optionalMark)}
+          >任意</span
+        >
       </div>
       <input
         id="code"
@@ -195,13 +211,13 @@
         bind:value={code}
         autocomplete="off"
         autocapitalize="characters"
-        class={field}
+        class={cx(field, monoFamily)}
       />
     </div>
 
     <div role="group" aria-labelledby="count-label" class={stack}>
-      <div id="count-label" class={heading}>
-        <span class={t.std17}>所有本数</span><span class={t.std16}>※必須</span>
+      <div id="count-label" class={labelRow}>
+        <span class={t.std17}>所有本数</span><span class={cx(t.std16, mustMark)}>※必須</span>
       </div>
       <div class={css({ display: "flex", alignItems: "center", justifyContent: "space-between" })}>
         <button
@@ -221,8 +237,15 @@
             aria-hidden="true"><path d="M5 12h14"></path></svg
           >
         </button>
-        <output><span class={t.std28}>{quantity}</span><span class={t.std17}>本</span></output>
-        <button type="button" aria-label="1本増やす" onclick={() => quantity++} class={round}>
+        <output class={css({ display: "flex", alignItems: "baseline", gap: "4px" })}
+          ><span class={t.std28}>{quantity}</span><span class={t.std17}>本</span></output
+        >
+        <button
+          type="button"
+          aria-label="1本増やす"
+          onclick={() => quantity++}
+          class={cx(round, solid)}
+        >
           <svg
             width="24"
             height="24"
@@ -238,10 +261,26 @@
     </div>
 
     <div class={stack}>
-      <div class={heading}>
-        <label for="memo" class={t.std17}>メモ</label><span class={t.std16}>任意</span>
+      <div class={labelRow}>
+        <label for="memo" class={t.std17}>メモ</label><span class={cx(t.std16, optionalMark)}
+          >任意</span
+        >
       </div>
-      <textarea id="memo" name="memo" rows="3" class={cx(field, css({ py: "12px" }))}></textarea>
+      <textarea
+        id="memo"
+        name="memo"
+        rows="3"
+        class={css({
+          w: "full",
+          h: "96px",
+          p: "12px",
+          border: "2px solid token(colors.ink)",
+          rounded: "8px",
+          fontSize: "16px",
+          lineHeight: "1.7",
+          bg: "paper",
+          resize: "vertical",
+        })}></textarea>
     </div>
 
     {#if form?.message}<p role="alert" class={cx(t.std17, css({ color: "danger" }))}>
