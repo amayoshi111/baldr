@@ -23,7 +23,7 @@
     options,
     value = $bindable(""),
     required = true,
-    toggle = "",
+    openLabel = "",
     onpick,
   }: {
     label: string;
@@ -33,7 +33,7 @@
     value?: string;
     required?: boolean;
     // 渡すと入力欄の右に候補を開くボタンを置く。値はボタンの読み上げ名
-    toggle?: string;
+    openLabel?: string;
     onpick?: (option: T) => void;
   } = $props();
 
@@ -58,7 +58,7 @@
   );
 
   // 候補を開くボタンと1つの枠に見せるため、入力欄の右の枠と角丸を外す
-  const beforeToggle = css({
+  const beforeOpen = css({
     flex: "1",
     minW: "0",
     minH: "56px",
@@ -118,11 +118,11 @@
     <Combobox.Input
       autocomplete="off"
       aria-describedby={help ? `${name}-help` : undefined}
-      class={toggle ? beforeToggle : field}
+      class={openLabel ? beforeOpen : field}
     />
-    {#if toggle}
+    {#if openLabel}
       <Combobox.Trigger
-        aria-label={toggle}
+        aria-label={openLabel}
         class={css({
           display: "flex",
           alignItems: "center",

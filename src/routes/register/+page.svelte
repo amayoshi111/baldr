@@ -196,7 +196,7 @@
       name="series"
       options={seriesOptions}
       bind:value={series}
-      toggle="シリーズの候補を開く"
+      openLabel="シリーズの候補を開く"
     />
 
     <div class={stack}>
