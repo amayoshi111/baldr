@@ -66,8 +66,11 @@
   // null は「すべて」
   const countOf = (name: string | null) =>
     sum(data.paints.filter((p) => !name || p.maker === name));
-  // 絞り込みの選択肢。決まったメーカーの後に、ほかのメーカーとして登録した名前を並べる
-  const makers = $derived([...new Set([...MAKERS, ...data.paints.map((p) => p.maker)])]);
+  // 絞り込みの選択肢。決まったメーカーの後に、ほかのメーカーとして登録した名前を並べる。
+  // 絞り込み中のメーカーは、削除で0件になっても残す(選択肢から消えると選択欄が空欄になる)
+  const makers = $derived([
+    ...new Set([...MAKERS, ...data.paints.map((p) => p.maker), ...(maker ? [maker] : [])]),
+  ]);
   const sub = (row: Row) => [row.maker, row.series].filter(Boolean).join("・");
 
   // メーカー → シリーズの順にまとめる(サーバーが同じ順に並べて返す)
