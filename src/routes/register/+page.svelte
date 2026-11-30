@@ -59,8 +59,11 @@
       id: row.id,
     })),
   );
-  const seriesList = $derived(
-    [...new Set([...rows.map((row) => row.series), series])].filter(Boolean),
+  // 候補に無いシリーズもそのまま入力できる(補完データの無いメーカーのため)
+  const seriesOptions = $derived(
+    [...new Set(rows.map((row) => row.series))]
+      .filter(Boolean)
+      .map((item) => ({ key: item, text: item })),
   );
 
   const pick = (option: Option & { id?: number }) => {
@@ -172,35 +175,28 @@
       </p>
     </div>
 
-    <div
-      class={css({
-        display: "grid",
-        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-        columnGap: "32px",
-      })}
-    >
-      <div class={stack}>
-        <div class={heading}>
-          <label for="series" class={t.std17}>シリーズ</label><span class={t.std16}>任意</span>
-        </div>
-        <select id="series" name="series" bind:value={series} class={field}>
-          <option value="">未選択</option>
-          {#each seriesList as item (item)}<option>{item}</option>{/each}
-        </select>
+    <Suggest
+      label="シリーズ"
+      required={false}
+      help="同じ色名でもシリーズ違いは別の塗料です。"
+      name="series"
+      options={seriesOptions}
+      bind:value={series}
+      toggle="シリーズの候補を開く"
+    />
+
+    <div class={stack}>
+      <div class={heading}>
+        <label for="code" class={t.std17}>品番</label><span class={t.std16}>任意</span>
       </div>
-      <div class={stack}>
-        <div class={heading}>
-          <label for="code" class={t.std17}>品番</label><span class={t.std16}>任意</span>
-        </div>
-        <input
-          id="code"
-          name="code"
-          bind:value={code}
-          autocomplete="off"
-          autocapitalize="characters"
-          class={field}
-        />
-      </div>
+      <input
+        id="code"
+        name="code"
+        bind:value={code}
+        autocomplete="off"
+        autocapitalize="characters"
+        class={field}
+      />
     </div>
 
     <div role="group" aria-labelledby="count-label" class={stack}>

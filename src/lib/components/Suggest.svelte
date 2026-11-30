@@ -22,6 +22,8 @@
     name,
     options,
     value = $bindable(""),
+    required = true,
+    toggle = "",
     onpick,
   }: {
     label: string;
@@ -29,6 +31,9 @@
     name: string;
     options: T[];
     value?: string;
+    required?: boolean;
+    // 渡すと入力欄の右に候補を開くボタンを置く。値はボタンの読み上げ名
+    toggle?: string;
     onpick?: (option: T) => void;
   } = $props();
 
@@ -51,12 +56,43 @@
       itemToValue: (option) => option.key,
     }),
   );
+
+  // 候補を開くボタンと1つの枠に見せるため、入力欄の右の枠と角丸を外す
+  const beforeToggle = css({
+    flex: "1",
+    minW: "0",
+    minH: "56px",
+    px: "12px",
+    border: "2px solid token(colors.ink)",
+    borderRightWidth: "0",
+    roundedLeft: "8px",
+    fontSize: "17px",
+    bg: "paper",
+  });
+  // 本数のある候補は、左に本数の枠を置く
+  const counted = css({
+    display: "grid",
+    gridTemplateColumns: "64px 1fr",
+    columnGap: "16px",
+    minH: "64px",
+    borderBottom: "1px solid token(colors.rule)",
+    cursor: "pointer",
+    _highlighted: { bg: "#F2F2F2" },
+  });
+  const plain = css({
+    display: "flex",
+    minH: "56px",
+    px: "12px",
+    borderBottom: "1px solid token(colors.rule)",
+    cursor: "pointer",
+    _highlighted: { bg: "#F2F2F2" },
+  });
 </script>
 
 <Combobox.Root
   {collection}
   {name}
-  required
+  {required}
   bind:inputValue={value}
   bind:open
   allowCustomValue
@@ -70,11 +106,38 @@
 >
   <div class={css({ display: "flex", justifyContent: "space-between", alignItems: "baseline" })}>
     <Combobox.Label class={t.std17}>{label}</Combobox.Label>
-    <span class={t.std16}>※必須</span>
+    <span class={t.std16}>{required ? "※必須" : "任意"}</span>
   </div>
   {#if help}<p class={t.std16}>{help}</p>{/if}
-  <Combobox.Control>
-    <Combobox.Input autocomplete="off" class={field} />
+  <Combobox.Control class={css({ display: "flex" })}>
+    <Combobox.Input autocomplete="off" class={toggle ? beforeToggle : field} />
+    {#if toggle}
+      <Combobox.Trigger
+        aria-label={toggle}
+        class={css({
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flex: "none",
+          w: "48px",
+          h: "56px",
+          border: "2px solid token(colors.ink)",
+          borderLeftWidth: "0",
+          roundedRight: "8px",
+          cursor: "pointer",
+        })}
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          aria-hidden="true"><path d="M5 9l7 7 7-7"></path></svg
+        >
+      </Combobox.Trigger>
+    {/if}
   </Combobox.Control>
   <!-- 候補は入力欄の下にそのまま並べる(浮かせると仮想キーボードと重なるため) -->
   <Combobox.Content
@@ -87,19 +150,8 @@
     })}
   >
     {#each shown as option (option.key)}
-      <Combobox.Item
-        item={option}
-        class={css({
-          display: "grid",
-          gridTemplateColumns: "64px 1fr",
-          columnGap: "16px",
-          minH: "64px",
-          borderBottom: "1px solid token(colors.rule)",
-          cursor: "pointer",
-          _highlighted: { bg: "#F2F2F2" },
-        })}
-      >
-        <Badge quantity={option.count ?? 0} />
+      <Combobox.Item item={option} class={option.count === undefined ? plain : counted}>
+        {#if option.count !== undefined}<Badge quantity={option.count} />{/if}
         <span
           class={css({
             display: "flex",
