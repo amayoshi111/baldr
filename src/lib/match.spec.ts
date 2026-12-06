@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { match, normalize } from "./match";
+import { match, normalize, suggest } from "./match";
 
 const paints = [
   {
@@ -29,6 +29,18 @@ const catalog = [
 test("表記ゆれを吸収する", () => {
   expect(normalize("ＸＦ‐１")).toBe("xf1");
   expect(normalize(" xf 1 ")).toBe(normalize("XF-1"));
+});
+
+test("補完: 品番が一致する候補は、件数の上限で切られず先頭に出る", () => {
+  const options = [
+    { code: "MC218", text: "Aluminium" },
+    { code: "C110", text: "Character Blue" },
+    { code: "C12", text: "Olive Drab" },
+    { code: "C1", text: "White" },
+  ];
+  expect(suggest(options, "c1", 3).map((o) => o.code)).toEqual(["C1", "C12", "C110"]);
+  // 入力が空のときは、渡された順(所有塗料が先)のまま
+  expect(suggest(options, "", 2).map((o) => o.code)).toEqual(["MC218", "C110"]);
 });
 
 test("品番で照合: 持っている", () => {
