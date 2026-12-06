@@ -31,6 +31,29 @@ const byCode = (q: string) => (a: Row, b: Row) =>
   Number(normalize(b.code) === q) - Number(normalize(a.code) === q) ||
   a.code.localeCompare(b.code, "ja", { numeric: true });
 
+// 入力補完の絞り込み: 品番+色名の部分一致。品番が入力と一致する候補、次に入力で始まる候補(品番の順)を先に出す。
+// 並べ替えてから件数を切る(C1 が C110 などに押し出されて候補から消えないように)
+export const suggest = <T extends { code?: string; text: string }>(
+  options: T[],
+  query: string,
+  limit = 50,
+): T[] => {
+  const q = normalize(query);
+  const hit = options.filter((o) => normalize(`${o.code ?? ""}${o.text}`).includes(q));
+  if (!q) return hit.slice(0, limit);
+  const rank = (o: T) => {
+    const code = normalize(o.code ?? "");
+    return code === q ? 0 : code.startsWith(q) ? 1 : 2;
+  };
+  return hit
+    .sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        (rank(a) === 1 ? (a.code ?? "").localeCompare(b.code ?? "", "ja", { numeric: true }) : 0),
+    )
+    .slice(0, limit);
+};
+
 export const match = (query: string, paints: Row[], catalog: string[][]) => {
   const q = normalize(query);
   const master = unowned(paints, catalog);

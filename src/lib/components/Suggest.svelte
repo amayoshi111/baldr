@@ -12,7 +12,7 @@
 <script lang="ts" generics="T extends Option">
   import { Combobox, createListCollection } from "@ark-ui/svelte/combobox";
   import { css, cx } from "#styled-system/css";
-  import { normalize } from "#lib/match.ts";
+  import { suggest } from "#lib/match.ts";
   import { field, labelRow, mustMark, optionalMark, t } from "#lib/ui.ts";
   import Badge from "./Badge.svelte";
 
@@ -45,15 +45,7 @@
   let all = $state(false);
 
   // 表記ゆれを吸収して絞り込み、描画が重くならない件数まで出す
-  const shown = $derived.by(() => {
-    const q = all ? "" : normalize(value);
-    const hit: T[] = [];
-    for (const option of options) {
-      if (normalize(`${option.code ?? ""}${option.text}`).includes(q) && hit.push(option) >= 50)
-        break;
-    }
-    return hit;
-  });
+  const shown = $derived(suggest(options, all ? "" : value));
   const collection = $derived(
     createListCollection({
       items: shown,
