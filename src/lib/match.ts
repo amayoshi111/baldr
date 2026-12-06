@@ -16,7 +16,9 @@ export const normalize = (text: string) =>
     .toLowerCase()
     .replace(/[\s\-‐ー・.]/g, "");
 
-const key = (row: Row) => [row.maker, row.series, row.code, row.name].join("\t");
+// 表記ゆれは addPaint と同じく吸収する。色名は日本語と英語で違うことがあるので、品番があれば品番で比べる(品番の無いシタデルは色名)
+const key = (row: Row) =>
+  [row.maker, normalize(row.series), normalize(row.code) || normalize(row.name)].join("\t");
 
 // 公開データ(1行は [メーカー, シリーズ, 品番, 色名])のうち、所有していないものを0本の行にする
 export const unowned = (paints: Row[], catalog: string[][]): Row[] => {

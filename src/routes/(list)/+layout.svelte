@@ -36,6 +36,12 @@
     checking = true;
     let next: Verdict;
     try {
+      // 公開データが無いと、日本語名で登録した塗料を英語の色名で照合したときに「持っていない」と誤る
+      if (!catalog.length) {
+        const c = await fetch("/catalog.json");
+        if (!c.ok) throw new Error(String(c.status));
+        catalog = await c.json();
+      }
       const res = await fetch("/api/paints");
       if (!res.ok) throw new Error(String(res.status));
       next = { q, unknown: false, ...match(q, await res.json(), catalog) };
@@ -83,6 +89,12 @@
         paint.maker,
         series.set(paint.series, [...(series.get(paint.series) ?? []), paint]),
       );
+    }
+    // サーバーの並びは文字列順(XF-1, XF-10, XF-2)なので、照合結果と同じく品番の数字の大小で並べ直す
+    for (const series of makers.values()) {
+      for (const rows of series.values()) {
+        rows.sort((a, b) => a.code.localeCompare(b.code, "ja", { numeric: true }));
+      }
     }
     return makers;
   });

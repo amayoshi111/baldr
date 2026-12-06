@@ -62,6 +62,37 @@ test("日本語名で登録した XF-1 を flat black で照合すると持っ�
   expect(result.total).toBe(2);
 });
 
+test("日本語名で持っている XF-1 は、同じシリーズの英語名の行を別シリーズに出さない", () => {
+  const owned = [
+    {
+      id: 1,
+      maker: "タミヤ",
+      series: "Acrylics Mini Flat",
+      code: "XF-1",
+      name: "フラットブラック",
+      quantity: 2,
+    },
+  ];
+  const result = match("XF-1", owned, [["タミヤ", "Acrylics Mini Flat", "XF-1", "Flat black"]]);
+  expect(result.total).toBe(2);
+  expect(result.sameCode).toEqual([]);
+});
+
+test("シリーズの表記ゆれがあっても、持っている XF-1 を別シリーズに出さない", () => {
+  const owned = [
+    {
+      id: 1,
+      maker: "タミヤ",
+      series: "acrylics mini flat",
+      code: "XF-1",
+      name: "Flat black",
+      quantity: 1,
+    },
+  ];
+  const result = match("XF-1", owned, [["タミヤ", "Acrylics Mini Flat", "XF-1", "Flat black"]]);
+  expect(result.sameCode).toEqual([]);
+});
+
 test("色名で照合: 持っていない", () => {
   const result = match("フラットレッド", paints, catalog);
   expect(result.hits).toEqual([]);
