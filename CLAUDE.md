@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 現状
 
 一覧・照合・詳細・登録の画面まで。画像アップロード(写真)、認証、デプロイ用のワークフローは未実装。
-リモートの D1 は未作成で、`wrangler.jsonc` に `database_id` が無い(追記するとローカルの DB が別ファイルに切り替わるので `db:migrate` をやり直す)。
+リモートの D1(`baldr`)は作成済みで、`wrangler.jsonc` の `database_id` が指す。リモートにはマイグレーションを適用していない(`bunx wrangler d1 migrations apply baldr --remote`。先に `bunx wrangler login` で認証する)。
 
 ## コマンド
 
