@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 現状
 
 一覧・照合・詳細・登録の画面まで。画像アップロード(写真)、認証、デプロイ用のワークフローは未実装。
-リモートの D1(`baldr`)は作成済みで、`wrangler.jsonc` の `database_id` が指す。リモートにはマイグレーションを適用していない(`bunx wrangler d1 migrations apply baldr --remote`。先に `bunx wrangler login` で認証する)。
+リモートの D1(`baldr`)は作成済みで、`wrangler.jsonc` の `database_id` が指す。
 
 ## コマンド
 
@@ -19,6 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `bun run preview` — ビルド結果を Workers のローカル実行環境で動かす
 - `bun run gen` — `wrangler.jsonc` から型定義 `worker-configuration.d.ts` を生成(`check` と `build` が毎回実行する)
 - `bun run db:migrate` — `migrations/` をローカルの D1(`.wrangler/state`)に適用。`bun run dev` の前に一度実行する
+- `bunx wrangler d1 migrations apply baldr --remote` — `migrations/` をリモートの D1 に適用。先に `bunx wrangler login` で認証する
 - `bun run db:seed` — ローカルの D1 を見本データ(`scripts/seed.sql`)に置き換える。**ローカルで登録した塗料は全件消える。** `db:migrate` の後に実行する。
   中身を見るときは `bunx wrangler d1 execute baldr --local --command "SELECT * FROM paints"`
 - `bun run gen:catalog` — 入力補完用の塗料一覧 `static/catalog.json` を公開データセットから再生成(生成物はコミットする)
