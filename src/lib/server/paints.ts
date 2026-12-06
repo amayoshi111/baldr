@@ -106,15 +106,10 @@ export const updatePaint = async (
   if (!paint) throw new InputError("この塗料は登録されていません");
   if (await findSame(db, paint.maker, series, code, name, id))
     throw new InputError("同じ塗料が既に登録されている");
-  try {
-    await db
-      .prepare("UPDATE paints SET series = ?, code = ?, name = ?, memo = ? WHERE id = ?")
-      .bind(series, code, name, input.memo.trim(), id)
-      .run();
-  } catch (error) {
-    if (String(error).includes("UNIQUE")) throw new InputError("同じ塗料が既に登録されている");
-    throw error;
-  }
+  await db
+    .prepare("UPDATE paints SET series = ?, code = ?, name = ?, memo = ? WHERE id = ?")
+    .bind(series, code, name, input.memo.trim(), id)
+    .run();
 };
 
 export const deletePaint = async (db: D1Database, id: number) => {
