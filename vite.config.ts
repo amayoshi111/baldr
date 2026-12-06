@@ -20,5 +20,6 @@ export default defineConfig({
   // .svelte の整形は既定で無効のため明示する。lint は <script> だけが対象
   fmt: { svelte: true, ignorePatterns: ["*.md", "static/catalog.json", "styled-system"] },
   lint: { ignorePatterns: ["styled-system"] },
-  test: { expect: { requireAssertions: true } },
+  // 既定はリポジトリ全体を探し、.claude/worktrees にある別ブランチの写しまで拾うので、src に限る
+  test: { dir: "src", expect: { requireAssertions: true } },
 });
