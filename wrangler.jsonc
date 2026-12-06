@@ -2,11 +2,6 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "baldr",
   "compatibility_date": "2026-11-28",
-  "compatibility_flags": ["nodejs_als"],
-  "assets": {
-    "binding": "ASSETS",
-    "directory": ".svelte-kit/cloudflare",
-  },
   "d1_databases": [
     {
       "binding": "DB",

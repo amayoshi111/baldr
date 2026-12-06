@@ -72,3 +72,27 @@ test("XF-1 のあとに xf-1 を登録しても1行で2本", async () => {
   const rows = (await listPaints(db)).filter((p) => p.maker === "ゆれ確認");
   expect(rows).toMatchObject([{ code: "XF-1", quantity: 2, memo: "追加" }]);
 });
+
+test("編集でも、表記ゆれで既にある塗料と同じ内容には変えられない", async () => {
+  const db = proxy.env.DB;
+  const maker = "編集ゆれ確認";
+  await addPaint(db, { maker, series: "アクリル", code: "XF-1", name: "Flat black" });
+  await addPaint(db, { maker, series: "アクリル", code: "XF-2", name: "Flat white" });
+  const [black, white] = (await listPaints(db)).filter((p) => p.maker === maker);
+  await expect(
+    updatePaint(db, white.id, { ...white, code: "xf-1", name: "flat black" }),
+  ).rejects.toThrow("既に登録");
+  // 照合から自分自身を除くので、自分の表記ゆれには書き換えられる
+  await updatePaint(db, black.id, { ...black, code: "xf-1" });
+  expect(await getPaint(db, black.id)).toMatchObject({ code: "xf-1" });
+});
+
+test("削除済みの塗料の本数を変えると、登録されていないと返す", async () => {
+  const db = proxy.env.DB;
+  await addPaint(db, { maker: "削除確認", name: "Flat black" });
+  const [paint] = (await listPaints(db)).filter((p) => p.maker === "削除確認");
+  await deletePaint(db, paint.id);
+  const result = changeQuantity(db, paint.id, 1);
+  await expect(result).rejects.toThrow(InputError);
+  await expect(result).rejects.toThrow("登録されていません");
+});

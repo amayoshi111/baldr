@@ -65,20 +65,30 @@ export const heading = css({
   alignItems: "baseline",
 });
 
-// 横並びの切り替えボタン(メーカーの選択など)
-export const segment = css({
+// 入力欄の見出しの行。見出しのすぐ右に「※必須」か「任意」を添える
+export const labelRow = css({ display: "flex", alignItems: "baseline", gap: "8px" });
+export const mustMark = css({ color: "danger" });
+export const optionalMark = css({ color: "sub" });
+
+// 品番の入力欄など、文字組みは変えずに書体だけを等幅にする
+export const monoFamily = css({ fontFamily: mono });
+
+// 押して選ぶボタン(登録画面のメーカー)
+export const toggle = css({
   h: "48px",
   border: "2px solid token(colors.ink)",
-  borderLeftWidth: "0",
+  rounded: "8px",
   cursor: "pointer",
-  _first: { borderLeftWidth: "2px", roundedLeft: "8px" },
-  _last: { roundedRight: "8px" },
   _pressed: { bg: "ink", color: "paper" },
 });
 
+// 登録画面のボタンと一覧の絞り込みに、この順で並べる。ほかのメーカーは名前を入力して登録する
 export const MAKERS = [
-  { name: "GSIクレオス", short: "クレオス" },
-  { name: "ファレホ", short: "ファレホ" },
-  { name: "シタデル", short: "シタデル" },
-  { name: "タミヤ", short: "タミヤ" },
+  "GSIクレオス",
+  "ファレホ",
+  "シタデル",
+  "タミヤ",
+  "ガイアノーツ",
+  "ターナー",
+  "ホルベイン",
 ];

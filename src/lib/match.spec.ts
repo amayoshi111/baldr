@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { match, normalize } from "./match";
+import { match, normalize, suggest } from "./match";
 
 const paints = [
   {
@@ -31,6 +31,18 @@ test("表記ゆれを吸収する", () => {
   expect(normalize(" xf 1 ")).toBe(normalize("XF-1"));
 });
 
+test("補完: 品番が一致する候補は、件数の上限で切られず先頭に出る", () => {
+  const options = [
+    { code: "MC218", text: "Aluminium" },
+    { code: "C110", text: "Character Blue" },
+    { code: "C12", text: "Olive Drab" },
+    { code: "C1", text: "White" },
+  ];
+  expect(suggest(options, "c1", 3).map((o) => o.code)).toEqual(["C1", "C12", "C110"]);
+  // 入力が空のときは、渡された順(所有塗料が先)のまま
+  expect(suggest(options, "", 2).map((o) => o.code)).toEqual(["MC218", "C110"]);
+});
+
 test("品番で照合: 持っている", () => {
   const result = match("xf1", paints, catalog);
   expect(result.total).toBe(2);
@@ -48,6 +60,37 @@ test("日本語名で登録した XF-1 を flat black で照合すると持っ�
   ]);
   expect(result.hits.map((p) => p.id)).toEqual([1]);
   expect(result.total).toBe(2);
+});
+
+test("日本語名で持っている XF-1 は、同じシリーズの英語名の行を別シリーズに出さない", () => {
+  const owned = [
+    {
+      id: 1,
+      maker: "タミヤ",
+      series: "Acrylics Mini Flat",
+      code: "XF-1",
+      name: "フラットブラック",
+      quantity: 2,
+    },
+  ];
+  const result = match("XF-1", owned, [["タミヤ", "Acrylics Mini Flat", "XF-1", "Flat black"]]);
+  expect(result.total).toBe(2);
+  expect(result.sameCode).toEqual([]);
+});
+
+test("シリーズの表記ゆれがあっても、持っている XF-1 を別シリーズに出さない", () => {
+  const owned = [
+    {
+      id: 1,
+      maker: "タミヤ",
+      series: "acrylics mini flat",
+      code: "XF-1",
+      name: "Flat black",
+      quantity: 1,
+    },
+  ];
+  const result = match("XF-1", owned, [["タミヤ", "Acrylics Mini Flat", "XF-1", "Flat black"]]);
+  expect(result.sameCode).toEqual([]);
 });
 
 test("色名で照合: 持っていない", () => {

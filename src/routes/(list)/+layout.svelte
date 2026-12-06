@@ -4,7 +4,7 @@
   import PaintRow from "#lib/components/PaintRow.svelte";
   import Ruler from "#lib/components/Ruler.svelte";
   import { match, normalize, registerHref, type Row } from "#lib/match.ts";
-  import { center, grid4, hatch, heading, MAKERS, pill, segment, solid, t } from "#lib/ui.ts";
+  import { center, grid4, hatch, heading, MAKERS, pill, solid, t } from "#lib/ui.ts";
   import { css, cx } from "#styled-system/css";
   import type { LayoutProps } from "./$types";
 
@@ -36,6 +36,12 @@
     checking = true;
     let next: Verdict;
     try {
+      // 公開データが無いと、日本語名で登録した塗料を英語の色名で照合したときに「持っていない」と誤る
+      if (!catalog.length) {
+        const c = await fetch("/catalog.json");
+        if (!c.ok) throw new Error(String(c.status));
+        catalog = await c.json();
+      }
       const res = await fetch("/api/paints");
       if (!res.ok) throw new Error(String(res.status));
       next = { q, unknown: false, ...match(q, await res.json(), catalog) };
@@ -63,6 +69,14 @@
 
   const sum = (rows: Row[]) => rows.reduce((total, row) => total + row.quantity, 0);
   const tally = (rows: Row[]) => `${rows.length}種 ${sum(rows)}本`;
+  // null は「すべて」
+  const countOf = (name: string | null) =>
+    sum(data.paints.filter((p) => !name || p.maker === name));
+  // 絞り込みの選択肢。決まったメーカーの後に、ほかのメーカーとして登録した名前を並べる。
+  // 絞り込み中のメーカーは、削除で0件になっても残す(選択肢から消えると選択欄が空欄になる)
+  const makers = $derived([
+    ...new Set([...MAKERS, ...data.paints.map((p) => p.maker), ...(maker ? [maker] : [])]),
+  ]);
   const sub = (row: Row) => [row.maker, row.series].filter(Boolean).join("・");
 
   // メーカー → シリーズの順にまとめる(サーバーが同じ順に並べて返す)
@@ -75,6 +89,12 @@
         paint.maker,
         series.set(paint.series, [...(series.get(paint.series) ?? []), paint]),
       );
+    }
+    // サーバーの並びは文字列順(XF-1, XF-10, XF-2)なので、照合結果と同じく品番の数字の大小で並べ直す
+    for (const series of makers.values()) {
+      for (const rows of series.values()) {
+        rows.sort((a, b) => a.code.localeCompare(b.code, "ja", { numeric: true }));
+      }
     }
     return makers;
   });
@@ -130,11 +150,11 @@
       class={css({ display: "flex", flexDirection: "column" })}
     >
       <h2 id="nav-maker" class={t.std17}>メーカー</h2>
-      {#each [{ name: null, label: "すべて" }, ...MAKERS.map( (m) => ({ name: m.name, label: m.name }) )] as item (item.label)}
+      {#each [null, ...makers] as name (name ?? "")}
         <button
           type="button"
-          aria-pressed={maker === item.name}
-          onclick={() => (maker = item.name)}
+          aria-pressed={maker === name}
+          onclick={() => (maker = name)}
           class={cx(
             t.dns16,
             heading,
@@ -146,10 +166,8 @@
             }),
           )}
         >
-          <span>{item.label}</span>
-          <span class={t.mono16}
-            >{sum(data.paints.filter((p) => !item.name || p.maker === item.name))}</span
-          >
+          <span>{name ?? "すべて"}</span>
+          <span class={t.mono16}>{countOf(name)}</span>
         </button>
       {/each}
     </div>
@@ -361,25 +379,32 @@
       })}
     >
       {#if !verdict}
-        <div
-          role="group"
-          aria-label="メーカーで絞り込む"
-          class={css({
-            display: "grid",
-            gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-            hideFrom: "md",
-          })}
-        >
-          {#each MAKERS as item (item.name)}
-            <button
-              type="button"
-              aria-pressed={maker === item.name}
-              onclick={() => (maker = maker === item.name ? null : item.name)}
-              class={cx(t.oln16, segment)}
-            >
-              {item.short}
-            </button>
-          {/each}
+        <div class={css({ display: "flex", hideFrom: "md" })}>
+          <label
+            for="maker"
+            class={cx(t.oln16, solid, center, css({ flex: "none", w: "85px", roundedLeft: "8px" }))}
+            >メーカー</label
+          >
+          <select
+            id="maker"
+            bind:value={maker}
+            class={css({
+              flex: "1",
+              minW: "0",
+              h: "48px",
+              px: "8px",
+              fontSize: "16px",
+              fontWeight: "700",
+              bg: "paper",
+              border: "2px solid token(colors.ink)",
+              borderLeftWidth: "0",
+              roundedRight: "8px",
+            })}
+          >
+            {#each [null, ...makers] as name (name ?? "")}
+              <option value={name}>{name ?? "すべて"} {countOf(name)}本</option>
+            {/each}
+          </select>
         </div>
       {/if}
       <form role="search" onsubmit={check} class={css({ display: "flex", gap: "8px" })}>

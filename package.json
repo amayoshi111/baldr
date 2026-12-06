@@ -4,13 +4,12 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#lib": "./src/lib/index.js",
     "#lib/*": "./src/lib/*",
     "#styled-system/*": "./styled-system/*/index.js"
   },
   "scripts": {
     "dev": "vp dev",
-    "build": "bun run gen && vp build",
+    "build": "vp build",
     "preview": "wrangler dev --port 4173",
     "prepare": "(svelte-kit sync || echo '') && panda codegen",
     "check": "bun run gen && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
@@ -18,7 +17,7 @@
     "lint": "vp check --deny-warnings",
     "fmt": "vp check --fix",
     "test:unit": "vp test",
-    "test": "vp test --run --passWithNoTests",
+    "test": "vp test --run",
     "gen": "wrangler types",
     "db:migrate": "wrangler d1 migrations apply baldr --local",
     "db:seed": "wrangler d1 execute baldr --local --file scripts/seed.sql",

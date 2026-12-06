@@ -16,7 +16,9 @@ export const normalize = (text: string) =>
     .toLowerCase()
     .replace(/[\s\-‐ー・.]/g, "");
 
-const key = (row: Row) => [row.maker, row.series, row.code, row.name].join("\t");
+// 表記ゆれは addPaint と同じく吸収する。色名は日本語と英語で違うことがあるので、品番があれば品番で比べる(品番の無いシタデルは色名)
+const key = (row: Row) =>
+  [row.maker, normalize(row.series), normalize(row.code) || normalize(row.name)].join("\t");
 
 // 公開データ(1行は [メーカー, シリーズ, 品番, 色名])のうち、所有していないものを0本の行にする
 export const unowned = (paints: Row[], catalog: string[][]): Row[] => {
@@ -30,6 +32,34 @@ export const unowned = (paints: Row[], catalog: string[][]): Row[] => {
 const byCode = (q: string) => (a: Row, b: Row) =>
   Number(normalize(b.code) === q) - Number(normalize(a.code) === q) ||
   a.code.localeCompare(b.code, "ja", { numeric: true });
+
+// 品番の順(XF-2 を XF-10 より前)。比較のたびに作ると遅いので、1つを使い回す
+const codeOrder = new Intl.Collator("ja", { numeric: true });
+
+// 入力補完の絞り込み: 品番+色名の部分一致。品番が入力と一致する候補、次に入力で始まる候補(品番の順)を先に出す。
+// 並べ替えてから件数を切る(C1 が C110 などに押し出されて候補から消えないように)
+export const suggest = <T extends { code?: string; text: string }>(
+  options: T[],
+  query: string,
+  limit = 50,
+): T[] => {
+  const q = normalize(query);
+  const hit = options.filter((o) => normalize(`${o.code ?? ""}${o.text}`).includes(q));
+  if (!q) return hit.slice(0, limit);
+  // 順位は候補ごとに1回だけ求める(比較のたびに求めると、ファレホで「7」と打って1000件を並べるときに重い)
+  return hit
+    .map((option) => {
+      const code = normalize(option.code ?? "");
+      return { option, rank: code === q ? 0 : code.startsWith(q) ? 1 : 2 };
+    })
+    .sort(
+      (a, b) =>
+        a.rank - b.rank ||
+        (a.rank === 1 ? codeOrder.compare(a.option.code ?? "", b.option.code ?? "") : 0),
+    )
+    .slice(0, limit)
+    .map(({ option }) => option);
+};
 
 export const match = (query: string, paints: Row[], catalog: string[][]) => {
   const q = normalize(query);

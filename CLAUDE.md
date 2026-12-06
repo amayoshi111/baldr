@@ -17,7 +17,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `bun run test` — テストを1回実行(Vite+ 同梱の Vitest)。単一ファイルは `bun run test src/lib/foo.spec.ts`、テスト名で絞るなら `bun run test -t "名前"`
 - `bun run build` — 本番ビルド
 - `bun run preview` — ビルド結果を Workers のローカル実行環境で動かす
-- `bun run gen` — `wrangler.jsonc` から型定義 `worker-configuration.d.ts` を生成(`check` と `build` が毎回実行する)
+- `bun run gen` — `wrangler.jsonc` から型定義 `worker-configuration.d.ts` を生成(`check` が毎回実行する。`build` は型を検査しないので実行しない)
 - `bun run db:migrate` — `migrations/` をローカルの D1(`.wrangler/state`)に適用。`bun run dev` の前に一度実行する
 - `bunx wrangler d1 migrations apply baldr --remote` — `migrations/` をリモートの D1 に適用。先に `bunx wrangler login` で認証する
 - `bun run db:seed` — ローカルの D1 を見本データ(`scripts/seed.sql`)に置き換える。**ローカルで登録した塗料は全件消える。** `db:migrate` の後に実行する。
@@ -26,7 +26,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `bun test` は Bun 組み込みのテストランナーが起動してしまうので使わない(Vitest は `bun run test`)。
 
-`worker-configuration.d.ts` はコミットしない(`check` と `build` が毎回生成する)。
+`worker-configuration.d.ts` はコミットしない(`check` が毎回生成する)。
 `wrangler.jsonc` に `main` は書かない。Worker の入口はアダプターがビルド時に設定する(書くとエラーになる)。
 https://svelte.dev/docs/kit/adapter-cloudflare
 
@@ -57,12 +57,12 @@ https://viteplus.dev/guide/local-cli
 所有している模型用塗料を管理する個人用 Web アプリ。
 **目的は一つ: 店頭で、既に持っている塗料を重複して買わないこと。** 機能を足すときはこの目的に効くかで判断する。
 
-- 対象メーカー: GSIクレオス、ファレホ、シタデル、タミヤ(最低限この4社)
+- 対象メーカー: GSIクレオス、ファレホ、シタデル、タミヤ、ガイアノーツ、ターナー、ホルベイン。これ以外は「ほかのメーカー」を選び、メーカー名を入力して登録する
 - 店頭でスマートフォンから検索・登録する(モバイル幅を基準に画面を作る)
 - メーカーと色名を入力すると候補が補完される
 - 利用者は所有者1人
 
-1本の塗料に記録する項目: メーカー、シリーズ、品番、色名、所有本数、メモ、写真(1塗料1枚、任意)、購入日(登録時に自動保存)。
+1本の塗料に記録する項目: メーカー、シリーズ、品番、色名(うすめ液など色の無い品物は品名)、所有本数、メモ、写真(1塗料1枚、任意)、購入日(登録時に自動保存)。
 
 作らないもの: カラーコード(HEX)、色見本、色での絞り込み、残量管理、欲しい物リスト、メーカー間の近似色検索、オフライン対応。
 登録し忘れた塗料の検出は対象外(利用者の責任)。
@@ -109,16 +109,19 @@ D1 に Worker からバインディングで接続する。
 
 画面デザインは claude.ai のキャンバス「baldr 画面デザイン」が元。白地に黒(`ink`)の2色で、所有本数は黒地の数字、0本は斜線の枠で示す。
 
-- `src/routes/(list)/+layout.svelte` が一覧と照合を描く。詳細(`paints/[id]`)はその子で、モバイルでは全画面、768px 以上では右の列に出る
+- `src/routes/(list)/+layout.svelte` が一覧と照合を描く。詳細(`paints/[id]`)はその子で、モバイルでは全画面、768px 以上では右の列に出る。
+  どちらもサーバーでは描画しない(`+layout.ts` の `ssr = false`)。全件の描画は件数に比例して重く、無料枠の CPU 10ms を超えるため
 - 照合(`src/lib/match.ts`)は、実行のたびに `/api/paints` から最新の所有塗料を取り直して判定する。
-  取得に失敗したら「確認できない」を出し、手元の古い一覧では判定しない(買い足した分の見落としを防ぐため)
+  取得に失敗したら「確認できない」を出し、手元の古い一覧では判定しない(買い足した分の見落としを防ぐため)。
+  `catalog.json` を読めていなければ照合のときに取り直し、それにも失敗したら「確認できない」にする(英語の色名から品番を引けないと、日本語名で登録した塗料を見落とすため)
 - 照合と補完の絞り込みは `normalize()` で表記ゆれ(全角半角、大文字小文字、空白、ハイフン)を吸収する
 - 登録で所有済みの候補を選んだら、新規登録にせず詳細画面へ進める
 - 色(`ink` など)は `panda.config.ts` のトークン、文字組みと共通の形は `src/lib/ui.ts`。名前はデザイン側の呼び名に合わせている
 - Panda CSS は `@pandacss/vite` で組み込み、生成物 `styled-system/` は `bun install`(`prepare`)が作る。import は `#styled-system/css`
 - `css()` の引数はビルド時に決まる値で書く(実行時の値を渡すと CSS が出力されない)。状態で切り替えるときは別々の `css()` を選ぶ。
   同じプロパティを上書きしたいときは `cx()` で重ねず、1つの `css()` に書く
-- 入力補完は `src/lib/components/Suggest.svelte`(Ark UI の Combobox)。候補に無い値もそのまま送信される(`allowCustomValue`)
+- メーカーの選択肢は `src/lib/ui.ts` の `MAKERS`(登録画面のボタンの並び順)。一覧の絞り込みには、これに続けて、ほかのメーカーとして登録した名前も出す
+- 入力補完は `src/lib/components/Suggest.svelte`(Ark UI の Combobox)。色名とシリーズに使い、候補に無い値もそのまま送信される(`allowCustomValue`)
 - フォームは `use:enhance` で `update({ reset: false })` を使う(既定の初期化は、値を変えていない入力欄を空にしてしまう)
 - `#lib/...` の import は拡張子まで書く(`#lib/server/paints.ts`)
 
@@ -135,11 +138,15 @@ https://panda-css.com/docs/installation/svelte / https://ark-ui.com/svelte/docs/
 候補は二つの合成: 公開データセット [Arcturus5404/miniature-paints](https://github.com/Arcturus5404/miniature-paints)(MIT ライセンス)と、利用者自身の登録履歴。
 
 - データセットの色名は英語のみで、日本語名は無い。日本語の色名は登録履歴からしか補完されない
+- 対象の7社のうち、データセットに収録があるのは GSIクレオス・ファレホ・シタデル・タミヤの4社。ガイアノーツ・ターナー・ホルベインと、ほかのメーカーは候補が登録履歴からしか出ない。
+  登録画面は、選んだメーカーの行が `catalog.json` に無ければその旨を出す
+  https://github.com/Arcturus5404/miniature-paints/tree/main/paints
 - データセットに無い塗料も手入力で登録できること(補完は補助であり、登録の前提条件にしない)
 - 公開データセットは `scripts/build-catalog.ts` で `static/catalog.json`(1行が `[メーカー, シリーズ, 品番, 色名]`)に変換して同梱する。
   ブラウザが静的ファイルとして取得して絞り込むので、候補の表示に D1 の読み取りは発生しない
 - Mr.カラーの品番はデータセットでは数字のみ(`1`)。店頭の表記(`C1`)に合わせて変換する(Mr.メタルカラーは `MC`)。シタデルには品番が無い
-- タミヤのエナメルは収録されていない。実質的な更新は 2022 年で止まっている
+- タミヤのエナメルは収録されていない。最後の更新は 2025-03-27 で、`build-catalog.ts` が固定しているコミットが最新(2026-11 時点)
+  https://github.com/Arcturus5404/miniature-paints/commits/main
 - メーカー公式サイトから色名を取得してリポジトリに入れない(タミヤは私的利用を超える複製・転載を禁じている)
 
 ## Dependabot
@@ -149,6 +156,9 @@ https://panda-css.com/docs/installation/svelte / https://ark-ui.com/svelte/docs/
 
 - 毎週土曜 05:00(Asia/Tokyo)、`open-pull-requests-limit: 10`、担当者 `amkkr`
 - パッケージ側(`package-ecosystem: "bun"`): コミット接頭辞 `deps`(`include: scope`)、直接・間接依存の両方を対象、関連パッケージは `groups` でまとめる
-- `github-actions` も同じスケジュールで対象にし、`cooldown.default-days: 3`
+- `github-actions` も同じスケジュールで対象にする
+- `cooldown` は書かず、GitHub の既定に任せる(2026-07-14 から、設定が無くても全エコシステムの version updates に3日の cooldown が掛かる)。
+  `lazy-note` の設定(`cooldown.default-days: 3` を明記)とはこの点が違う
 
 https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference
+https://github.blog/changelog/2026-07-14-dependabot-version-updates-introduce-default-package-cooldown/
