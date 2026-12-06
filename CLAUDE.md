@@ -17,7 +17,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `bun run test` — テストを1回実行(Vite+ 同梱の Vitest)。単一ファイルは `bun run test src/lib/foo.spec.ts`、テスト名で絞るなら `bun run test -t "名前"`
 - `bun run build` — 本番ビルド
 - `bun run preview` — ビルド結果を Workers のローカル実行環境で動かす
-- `bun run gen` — `wrangler.jsonc` から型定義 `worker-configuration.d.ts` を生成(`check` と `build` が毎回実行する)
+- `bun run gen` — `wrangler.jsonc` から型定義 `worker-configuration.d.ts` を生成(`check` が毎回実行する。`build` は型を検査しないので実行しない)
 - `bun run db:migrate` — `migrations/` をローカルの D1(`.wrangler/state`)に適用。`bun run dev` の前に一度実行する
 - `bun run db:seed` — ローカルの D1 を見本データ(`scripts/seed.sql`)に置き換える。**ローカルで登録した塗料は全件消える。** `db:migrate` の後に実行する。
   中身を見るときは `bunx wrangler d1 execute baldr --local --command "SELECT * FROM paints"`
@@ -25,7 +25,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `bun test` は Bun 組み込みのテストランナーが起動してしまうので使わない(Vitest は `bun run test`)。
 
-`worker-configuration.d.ts` はコミットしない(`check` と `build` が毎回生成する)。
+`worker-configuration.d.ts` はコミットしない(`check` が毎回生成する)。
 `wrangler.jsonc` に `main` は書かない。Worker の入口はアダプターがビルド時に設定する(書くとエラーになる)。
 https://svelte.dev/docs/kit/adapter-cloudflare
 
@@ -155,6 +155,9 @@ https://panda-css.com/docs/installation/svelte / https://ark-ui.com/svelte/docs/
 
 - 毎週土曜 05:00(Asia/Tokyo)、`open-pull-requests-limit: 10`、担当者 `amkkr`
 - パッケージ側(`package-ecosystem: "bun"`): コミット接頭辞 `deps`(`include: scope`)、直接・間接依存の両方を対象、関連パッケージは `groups` でまとめる
-- `github-actions` も同じスケジュールで対象にし、`cooldown.default-days: 3`
+- `github-actions` も同じスケジュールで対象にする
+- `cooldown` は書かず、GitHub の既定に任せる(2026-07-14 から、設定が無くても全エコシステムの version updates に3日の cooldown が掛かる)。
+  `lazy-note` の設定(`cooldown.default-days: 3` を明記)とはこの点が違う
 
 https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference
+https://github.blog/changelog/2026-07-14-dependabot-version-updates-introduce-default-package-cooldown/
