@@ -20,3 +20,9 @@ bun run dev
 | `bun run test` | テストを1回実行する |
 | `bun run build` | 本番用にビルドする |
 | `bun run preview` | ビルド結果を Workers のローカル実行環境で動かす |
+
+## デプロイ
+
+main にマージすると、GitHub Actions が検査、D1 のマイグレーションの適用、Cloudflare Workers へのデプロイを行う。
+
+利用には Cloudflare Access でのログインが要る。Worker 側でも Access のトークンを検証し、検証できない要求は拒否する。
