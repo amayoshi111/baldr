@@ -34,8 +34,11 @@ export const forbidden = async (
       requiredClaims: ["exp"],
     });
   } catch (error) {
-    // 設定の誤り(発行元や AUD の不一致)を wrangler tail で見分けられるようにする
-    console.warn("Access のトークンを検証できません:", error);
+    // 設定の誤り(発行元や AUD の不一致)を wrangler tail で見分けられるようにする。例外そのものはトークンの中身(メールアドレス)を持つので、理由の文だけを出す
+    console.warn(
+      "Access のトークンを検証できません:",
+      error instanceof Error ? error.message : error,
+    );
     return deny("Access のトークンを検証できません");
   }
 };
