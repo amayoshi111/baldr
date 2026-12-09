@@ -3,19 +3,22 @@
 // アプリ側に「検証を外す」設定を持たせないためで、本番と同じ検証がそのまま動く
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 
+// この代役は誰にでもトークンを付けるので、同じネットワークの他の端末から届かないよう、待ち受けは手元の端末だけにする
+const host = "127.0.0.1";
 const port = 4173;
-const origin = `http://localhost:${port}`;
-const worker = `http://localhost:${port + 1}`;
+const origin = `http://${host}:${port}`;
+const worker = `http://${host}:${port + 1}`;
 const { publicKey, privateKey } = await generateKeyPair("RS256");
 const certs = { keys: [{ ...(await exportJWK(publicKey)), kid: "preview" }] };
 
-const args = `--port ${port + 1} --var TEAM_DOMAIN:${origin} --var POLICY_AUD:preview`;
+const args = `--ip ${host} --port ${port + 1} --var TEAM_DOMAIN:${origin} --var POLICY_AUD:preview`;
 Bun.spawn(["bunx", "wrangler", "dev", ...args.split(" ")], {
   stdio: ["inherit", "inherit", "inherit"],
   onExit: () => process.exit(1),
 });
 
 Bun.serve({
+  hostname: host,
   port,
   async fetch(request) {
     const { pathname, search } = new URL(request.url);

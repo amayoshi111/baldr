@@ -16,7 +16,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `bun run check` — 型検査(`svelte-check`)
 - `bun run test` — テストを1回実行(Vite+ 同梱の Vitest)。単一ファイルは `bun run test src/lib/foo.spec.ts`、テスト名で絞るなら `bun run test -t "名前"`
 - `bun run build` — 本番ビルド
-- `bun run preview` — ビルド結果を Workers のローカル実行環境で動かす(`http://localhost:4173`。Access の代役つき。下の「認証とデプロイ」参照)
+- `bun run preview` — ビルド結果を Workers のローカル実行環境で動かす(`http://127.0.0.1:4173`。Access の代役つき。下の「認証とデプロイ」参照)
 - `bun run gen` — `wrangler.jsonc` から型定義 `worker-configuration.d.ts` を生成(`check` が毎回実行する。`build` は型を検査しないので実行しない)
 - `bun run db:migrate` — `migrations/` をローカルの D1(`.wrangler/state`)に適用。`bun run dev` の前に一度実行する
 - リモートの D1 へのマイグレーションは、main へのマージ時に GitHub Actions が適用する(手元からは流さない)
@@ -141,7 +141,8 @@ Access の設定が外れたり誤ったりしても、検証できない要求�
   写真は R2 に置き、Worker を通る経路から返す
 - 開発サーバーは検証しない(`$app/env` の `dev`。ビルド時に決まる定数で、ビルド結果では常に false)。検証を外すための設定や環境変数は作らない
 - `bun run preview` では `scripts/preview.ts` が Access の代役をする(鍵を作って公開し、要求にトークンを付けて Worker に渡す)。
-  Worker に直接つなぐ `http://localhost:4174` は、本番で Access を通らなかった要求と同じく 403 になる
+  Worker に直接つなぐ `http://127.0.0.1:4174` は、本番で Access を通らなかった要求と同じく 403 になる。
+  代役は誰にでもトークンを付けるので、待ち受けは手元の端末(127.0.0.1)に限っている
 
 デプロイは `.github/workflows/deploy.yml`。main への push で、lint・型検査・テスト・ビルド、マイグレーションの適用、デプロイ、「ログインなしでは `/api/paints` を読めない」ことの確認までを1つのジョブで行う。
 手元からは `wrangler deploy` しない(wrangler はビルドし直さないので、前回のビルド結果がそのまま出る)。
