@@ -96,3 +96,24 @@ test("削除済みの塗料の本数を変えると、登録されていない�
   await expect(result).rejects.toThrow(InputError);
   await expect(result).rejects.toThrow("登録されていません");
 });
+
+test("本数と文字数の上限を超える入力は弾く", async () => {
+  const db = proxy.env.DB;
+  const maker = "上限確認";
+  await expect(addPaint(db, { maker, name: "x", quantity: 1e308 })).rejects.toThrow(InputError);
+  await expect(addPaint(db, { maker, name: "x", quantity: 1000 })).rejects.toThrow(InputError);
+  await expect(addPaint(db, { maker, name: "x".repeat(101) })).rejects.toThrow(InputError);
+  await expect(addPaint(db, { maker, name: "x", memo: "x".repeat(1001) })).rejects.toThrow(
+    InputError,
+  );
+  // 上限ちょうどは通る
+  await addPaint(db, { maker, name: "x".repeat(100), quantity: 999, memo: "x".repeat(1000) });
+  const [paint] = (await listPaints(db)).filter((p) => p.maker === maker);
+  expect(paint.quantity).toBe(999);
+  await expect(updatePaint(db, paint.id, { ...paint, code: "x".repeat(101) })).rejects.toThrow(
+    InputError,
+  );
+  await expect(updatePaint(db, paint.id, { ...paint, memo: "x".repeat(1001) })).rejects.toThrow(
+    InputError,
+  );
+});

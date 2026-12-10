@@ -18,7 +18,13 @@ export type NewPaint = Pick<Paint, "maker" | "name"> &
 // 入力の誤り。画面にそのまま表示してよいメッセージを持つ
 export class InputError extends Error {}
 
-const validQuantity = (n: number) => Number.isInteger(n) && n >= 1;
+// 上限が無いと 1e308 のような値も整数として通り、整数でない数として保存される
+const validQuantity = (n: number) => Number.isInteger(n) && n >= 1 && n <= 999;
+
+// 一覧は全件を1回で返すので、1件を際限なく長くできないようにする
+const tooLong = (fields: string[], memo: string) =>
+  fields.some((field) => field.length > 100) || memo.length > 1000;
+const TOO_LONG = "メモは1000文字まで、ほかの項目は100文字まで";
 
 // 所有数は数百件の想定。全件を返し、絞り込みはブラウザ側で行う
 export const listPaints = async (db: D1Database) =>
@@ -53,10 +59,11 @@ export const addPaint = async (db: D1Database, input: NewPaint) => {
   const name = input.name.trim();
   const quantity = input.quantity ?? 1;
   if (!maker || !name) throw new InputError("メーカーと色名は必須");
-  if (!validQuantity(quantity)) throw new InputError("本数は1以上の整数");
+  if (!validQuantity(quantity)) throw new InputError("本数は1〜999の整数");
   const series = input.series?.trim() ?? "";
   const code = input.code?.trim() ?? "";
   const memo = input.memo?.trim() ?? "";
+  if (tooLong([maker, series, code, name], memo)) throw new InputError(TOO_LONG);
   const same = await findSame(db, maker, series, code, name);
   if (same) {
     await db
@@ -102,13 +109,15 @@ export const updatePaint = async (
   if (!name) throw new InputError("色名は必須");
   const series = input.series.trim();
   const code = input.code.trim();
+  const memo = input.memo.trim();
+  if (tooLong([series, code, name], memo)) throw new InputError(TOO_LONG);
   const paint = await getPaint(db, id);
   if (!paint) throw new InputError("この塗料は登録されていません");
   if (await findSame(db, paint.maker, series, code, name, id))
     throw new InputError("同じ塗料が既に登録されている");
   await db
     .prepare("UPDATE paints SET series = ?, code = ?, name = ?, memo = ? WHERE id = ?")
-    .bind(series, code, name, input.memo.trim(), id)
+    .bind(series, code, name, memo, id)
     .run();
 };
 
