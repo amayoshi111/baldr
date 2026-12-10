@@ -134,7 +134,9 @@ Worker の手前で Cloudflare Access がログインを求め、Worker 側で�
 Access の設定が外れたり誤ったりしても、検証できない要求は 403 で止まる。
 
 - 検証に使う `TEAM_DOMAIN`(`https://<チーム名>.cloudflareaccess.com`。末尾にスラッシュを付けない)と `POLICY_AUD`(Access のアプリケーションの AUD タグ)は Worker のシークレット。
-  未設定なら全要求を拒否する。設定は `bunx wrangler secret put TEAM_DOMAIN` と `bunx wrangler secret put POLICY_AUD`(デプロイでは消えない)
+  未設定なら全要求を拒否する。設定は `bunx wrangler secret put TEAM_DOMAIN` と `bunx wrangler secret put POLICY_AUD`(デプロイでは消えない)。
+  値はダッシュボードの Worker の「Access」タブにある(AUD タグと、JWKS の URL から `/cdn-cgi/access/certs` を除いた部分)。
+  ダッシュボードから入れるときは、タイプを「シークレット」にする(「テキスト」の変数は、設定ファイルに無ければ次のデプロイで消える)
 - Access は Worker 単位で「All traffic」に掛ける。ホスト名やパスを指定した形で作ると、`__data.json` やフォームの送信先が対象から漏れる。
   Access のアプリケーションを作り直すと AUD タグが変わるので、`POLICY_AUD` を入れ直す
 - 静的アセット(`static/` と `/_app/`)は Worker を通らずに配信され、守っているのは Access だけ。公開されて困るものを `static/` に置かない。
@@ -148,7 +150,9 @@ Access の設定が外れたり誤ったりしても、検証できない要求�
 手元からは `wrangler deploy` しない(wrangler はビルドし直さないので、前回のビルド結果がそのまま出る)。
 
 - `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` は GitHub の Environment `production` のシークレット。この Environment は main からの実行だけが使える。リポジトリのシークレットには置かない
-- トークンの権限は、Workers のスクリプトの編集と D1 の編集だけにする
+- トークンはアカウント所有の API トークンで、ポリシーは2つだけにする: 「指定された Workers」で `baldr` を選んだ Workers の Editor と、アカウント全体の D1 の Edit(D1 はデータベース単位に絞れない)。
+  IP アドレスの制限は掛けない(GitHub の実行環境の IP は他の利用者と共用で、毎週変わる)
+- Editor は Worker を作成・削除できない。Worker を作り直すときは、先にダッシュボードで同じ名前の Worker を作り、Access を掛け直してからデプロイする
 - マイグレーションは、適用済みのファイルを書き換えず、新しい番号のファイルを足す。デプロイより先に適用されるので、古いコードが動かなくなる変更(列の削除など)は2回のマージに分ける
 - D1 を過去の状態に戻すときは Time Travel を使う(無料プランは過去7日まで)。`bunx wrangler d1 time-travel info baldr` で現在の位置を控えてから、`bunx wrangler d1 time-travel restore baldr --timestamp=<時刻>`。データベースをその場で上書きする
 - 公開を止めるときは、`wrangler.jsonc` の `workers_dev` を false にしてマージする(ダッシュボードで止めても、次のデプロイで設定ファイルの値に戻る)
@@ -157,6 +161,8 @@ Access の設定が外れたり誤ったりしても、検証できない要求�
 - https://developers.cloudflare.com/workers/configuration/cloudflare-access/
 - https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/
 - https://developers.cloudflare.com/workers/configuration/routing/workers-dev/
+- https://developers.cloudflare.com/workers/authorization/workers/
+- https://docs.github.com/en/actions/reference/runners/github-hosted-runners#ip-addresses
 - https://developers.cloudflare.com/d1/reference/time-travel/
 - https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments
 
