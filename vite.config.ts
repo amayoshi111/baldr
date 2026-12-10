@@ -12,6 +12,18 @@ export default defineConfig({
           filename.split(/[/\\]/).includes("node_modules") ? undefined : true,
       },
       adapter: adapter(),
+      // 読み込み元を自サイトに限り、他サイトの枠内への表示を禁じる。起動用のインラインスクリプトには SvelteKit が nonce を付ける。
+      // style 属性だけは許す(app.html と、サーバーで描画した部品が使う)
+      csp: {
+        directives: {
+          "default-src": ["self"],
+          "img-src": ["self", "data:"],
+          "style-src-attr": ["unsafe-inline"],
+          "base-uri": ["self"],
+          "form-action": ["self"],
+          "frame-ancestors": ["none"],
+        },
+      },
     }),
     pandacss(),
   ],

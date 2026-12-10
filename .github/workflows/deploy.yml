@@ -1,0 +1,75 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# マイグレーションやデプロイを途中で打ち切らず、1つずつ順に流す
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Cloudflare のトークンは、main からの実行だけが読める Environment のシークレットに置く
+    environment: production
+    defaults:
+      run:
+        # 明示すると pipefail が付き、パイプの途中の失敗でステップが落ちる
+        shell: bash
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          no-cache: true
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # プルリクエストの CI が検査したのはマージ前の内容。デプロイする main の内容そのものを検査してから出す
+      - name: Lint
+        run: bun run lint
+
+      - name: Type check
+        run: bun run check
+
+      - name: Test
+        run: bun run test
+
+      - name: Build
+        run: bun run build
+
+      # トークンは wrangler を呼ぶステップにだけ渡す
+      - name: Apply D1 migrations
+        run: bunx --no-install wrangler d1 migrations apply baldr --remote
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # 公開リポジトリのログは誰でも読めるので、公開先の URL は伏せる
+      - name: Deploy
+        run: |
+          bunx --no-install wrangler deploy 2>&1 | sed -E 's/[a-z0-9.-]+\.workers\.dev/***.workers.dev/g'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/deploy.ndjson
+
+      # 認証が外れたままの公開に気づけるよう、出した直後に確かめる(Access のログイン画面への転送か、拒否なら合格)
+      - name: Check that it rejects requests without sign-in
+        run: |
+          url=$(jq -r 'select(.type == "deploy") | .targets[0]' "$RUNNER_TEMP/deploy.ndjson")
+          code=$(curl -s -o /dev/null -w '%{http_code}' --retry 5 --retry-all-errors --retry-delay 5 -A baldr-deploy-check "$url/api/paints")
+          echo "/api/paints without sign-in: $code"
+          [[ "$code" == 302 || "$code" == 401 || "$code" == 403 ]]
