@@ -113,6 +113,8 @@ export const match = (query: string, paints: Row[], catalog: string[][]) => {
     sameCode,
     near,
     candidates,
+    // 入力を一部に含む所有塗料。「持っていない」のときにも見せる(品番の一部だけを打った人に、持っている塗料を隠さない)
+    partial: narrow(query, paints, catalog),
   };
 };
 

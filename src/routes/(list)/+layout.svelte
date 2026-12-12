@@ -462,6 +462,10 @@
       </main>
     {:else if verdict}
       <main class={css({ flex: "1", px: "16px" })}>
+        {#if verdict.partial.length}
+          <h2 class={sectionTitle}>入力を含む所有塗料</h2>
+          {#each verdict.partial as row (row.id)}<PaintRow {row} sub={sub(row)} />{/each}
+        {/if}
         {#if verdict.candidates.length}
           <h2 class={sectionTitle}>候補 {verdict.candidates.length}種</h2>
           {#each verdict.candidates.slice(0, 20) as row (row)}<PaintRow
