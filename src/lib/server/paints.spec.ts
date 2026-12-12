@@ -127,3 +127,28 @@ test("本数と文字数の上限を超える入力は弾く", async () => {
     InputError,
   );
 });
+
+test("色と質感は、手で入力した値を保存し、空欄で手入力なしに戻す", async () => {
+  const db = proxy.env.DB;
+  const maker = "色確認";
+  await addPaint(db, { maker, code: "001", name: "光沢ホワイト" });
+  const [paint] = (await listPaints(db)).filter((p) => p.maker === maker);
+  // 登録した時点では手入力なし
+  expect(paint).toMatchObject({ color: "", finish: "" });
+
+  // # の有無と大文字小文字は、保存するときにそろえる
+  await updatePaint(db, paint.id, { ...paint, color: " a1b2c3 ", finish: "metallic" });
+  expect(await getPaint(db, paint.id)).toMatchObject({ color: "#A1B2C3", finish: "metallic" });
+  // 再登録で本数を足しても、手入力は消えない
+  await addPaint(db, { maker, code: "001", name: "光沢ホワイト" });
+  expect(await getPaint(db, paint.id)).toMatchObject({ quantity: 2, color: "#A1B2C3" });
+
+  for (const bad of [{ color: "12345g" }, { color: "#fff" }, { finish: "shiny" }]) {
+    const result = updatePaint(db, paint.id, { ...paint, ...bad });
+    await expect(result).rejects.toThrow(InputError);
+  }
+  expect(await getPaint(db, paint.id)).toMatchObject({ color: "#A1B2C3", finish: "metallic" });
+
+  await updatePaint(db, paint.id, { ...paint, color: "", finish: "" });
+  expect(await getPaint(db, paint.id)).toMatchObject({ color: "", finish: "" });
+});
