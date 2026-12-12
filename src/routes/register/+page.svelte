@@ -44,10 +44,6 @@
     other = name === null;
     maker = name ?? "";
   };
-  // 公開データに無いメーカーは、候補が登録履歴からしか出ない(読み込む前と失敗したときは判定しない)
-  const noCatalog = $derived(
-    catalog.length > 0 && (other || maker !== "") && !catalog.some(([name]) => name === maker),
-  );
   // 入力したことのあるメーカー名。表記ゆれで別の塗料にならないよう候補に出す
   const otherMakers = $derived(
     [...new Set(data.paints.map((p) => p.maker))].filter((name) => !MAKERS.includes(name)),
@@ -165,37 +161,15 @@
           {#each otherMakers as name (name)}<option value={name}></option>{/each}
         </datalist>
       {/if}
-      <!-- 差し込まれた要素は読み上げられないことがあるため、常にある要素を読み上げ対象にする -->
-      <div aria-live="polite" class={css({ display: "contents" })}>
-        {#if noCatalog}
-          <p class={cx(t.std16, css({ color: "sub" }))}>
-            {other ? "このメーカー" : maker}は補完用のデータがありません。<br
-            />候補は自分の登録履歴から出ます。
-          </p>
-        {/if}
-      </div>
       <input type="hidden" name="maker" value={maker} />
     </div>
 
-    <div class={stack}>
-      <!-- うすめ液など、色の無い品物も登録するため「品名」とも呼ぶ -->
-      <Suggest
-        label="色名・品名"
-        help={"品番でも探せます。\n候補にない塗料もそのまま登録できます。"}
-        name="name"
-        {options}
-        bind:value={name}
-        onpick={pick}
-      />
-      <p class={t.std16}>
-        黒い数字は、持っている本数です。<br />選ぶと新規登録にならず、本数を変更します。
-      </p>
-    </div>
+    <!-- うすめ液など、色の無い品物も登録するため「品名」とも呼ぶ -->
+    <Suggest label="色名・品名" name="name" {options} bind:value={name} onpick={pick} />
 
     <Suggest
       label="シリーズ"
       required={false}
-      help="同じ色名でもシリーズ違いは別の塗料です。"
       name="series"
       options={seriesOptions}
       bind:value={series}

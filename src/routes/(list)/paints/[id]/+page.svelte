@@ -106,7 +106,6 @@
       >
     </button>
   </form>
-  <p class={cx(t.dns16, css({ color: "subOnInk" }))}>変更はすぐに保存します</p>
 </section>
 
 <div class={css({ p: "24px 16px", display: "flex", flexDirection: "column", gap: "24px" })}>

@@ -18,7 +18,6 @@
 
   let {
     label,
-    help = "",
     name,
     options,
     value = $bindable(""),
@@ -28,7 +27,6 @@
     onpick,
   }: {
     label: string;
-    help?: string;
     name: string;
     options: T[];
     value?: string;
@@ -112,16 +110,8 @@
       >{required ? "※必須" : "任意"}</span
     >
   </div>
-  <!-- 改行(\n)はそのまま行を分ける -->
-  {#if help}<p id="{name}-help" class={cx(t.std16, css({ color: "sub", whiteSpace: "pre-line" }))}>
-      {help}
-    </p>{/if}
   <Combobox.Control class={css({ display: "flex" })}>
-    <Combobox.Input
-      autocomplete="off"
-      aria-describedby={help ? `${name}-help` : undefined}
-      class={openLabel ? beforeOpen : field}
-    />
+    <Combobox.Input autocomplete="off" class={openLabel ? beforeOpen : field} />
     {#if openLabel}
       <!-- 候補が無いときは開いても何も出ないので、押せなくする -->
       <Combobox.Trigger

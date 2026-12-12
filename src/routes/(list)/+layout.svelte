@@ -232,13 +232,7 @@
             >
             <h1 class={cx(t.std28, css({ gridColumn: "span 3" }))}>確認できない</h1>
           </div>
-          <div>
-            <p class={cx(t.std17, css({ color: "danger" }))}>通信に失敗しました</p>
-            <p class={t.std16}>
-              持っているかどうかは<strong>まだ不明</strong
-              >です。「持っていない」という意味ではありません。
-            </p>
-          </div>
+          <p class={cx(t.std17, css({ color: "danger" }))}>通信に失敗しました</p>
           <button
             type="button"
             class={cx(t.oln16, pill, solid, css({ h: "56px", rounded: "28px" }))}
@@ -302,17 +296,11 @@
             <span class={cx(t.dsp64, hatch, center)}>0</span>
             <h1 class={cx(t.std28, css({ gridColumn: "span 3" }))}>持っていない</h1>
           </div>
-          <p class={t.std16}>一致する塗料は、所有リストにありません。</p>
         </section>
       {/if}
     </div>
     {#if verdict?.unknown}
-      <main class={css({ flex: "1", p: "24px 16px 0" })}>
-        <h2 class={t.std17}>前回の結果は表示しません</h2>
-        <p class={t.std16}>
-          古い一覧では、買い足した分を見落とします。電波の届く場所で照合し直してください。
-        </p>
-      </main>
+      <main class={css({ flex: "1" })}></main>
     {:else if verdict && verdict.hits.length > 0}
       <main class={css({ flex: "1", px: "16px" })}>
         {#if verdict.sameCode.length}
@@ -327,16 +315,15 @@
     {:else if verdict}
       <main class={css({ flex: "1", px: "16px" })}>
         {#if verdict.candidates.length}
-          <h2 class={sectionTitle}>マスターの候補 {verdict.candidates.length}種</h2>
+          <h2 class={sectionTitle}>候補 {verdict.candidates.length}種</h2>
           {#each verdict.candidates.slice(0, 20) as row (row)}<PaintRow
               {row}
               sub={sub(row)}
             />{/each}
         {/if}
-        <div class={css({ display: "flex", flexDirection: "column", gap: "8px", py: "24px" })}>
-          <p class={t.std16}>候補にない塗料は手入力で登録できます。</p>
-          <a href={registerHref({ name: verdict.q })} class={cx(t.oln16, pill)}>手入力で登録する</a>
-        </div>
+        <a href={registerHref({ name: verdict.q })} class={cx(t.oln16, pill, css({ my: "24px" }))}
+          >手入力で登録する</a
+        >
       </main>
     {:else}
       <main class={css({ flex: "1", px: "16px", pb: "16px" })}>
