@@ -43,7 +43,7 @@ test("補完: 品番が一致する候補は、件数の上限で切られず先
   expect(suggest(options, "", 2).map((o) => o.code)).toEqual(["MC218", "C110"]);
 });
 
-test("品番で照合: 持っている", () => {
+test("品番で検索: 持っている", () => {
   const result = match("xf1", paints, catalog);
   expect(result.total).toBe(2);
   expect(result.hits.map((p) => p.id)).toEqual([1]);
@@ -54,7 +54,7 @@ test("品番で照合: 持っている", () => {
   ]);
 });
 
-test("日本語名で登録した XF-1 を flat black で照合すると持っている", () => {
+test("日本語名で登録した XF-1 を flat black で検索すると持っている", () => {
   const result = match("flat black", paints, [
     ["タミヤ", "Acrylics Mini Flat", "XF-1", "Flat Black"],
   ]);
@@ -93,7 +93,7 @@ test("シリーズの表記ゆれがあっても、持っている XF-1 を別�
   expect(result.sameCode).toEqual([]);
 });
 
-test("色名で照合: 持っていない", () => {
+test("色名で検索: 持っていない", () => {
   const result = match("フラットレッド", paints, catalog);
   expect(result.hits).toEqual([]);
   expect(result.candidates.map((r) => r.code)).toEqual(["XF-7"]);
@@ -109,7 +109,7 @@ test("入力しながらの絞り込みは、品番と色名の部分一致で�
 test("絞り込みは、公開データの英語の色名からも日本語名の所有塗料を見つける", () => {
   const english = [["タミヤ", "Acrylics Mini Flat", "XF-1", "Flat Black"]];
   expect(narrow("flat black", paints, english).map((p) => p.code)).toEqual(["XF-1"]);
-  // 照合で「持っている」になる塗料は、絞り込みでも必ず残る
+  // 検索で「持っている」になる塗料は、絞り込みでも必ず残る
   expect(narrow("flat black", paints, english)).toEqual(
     expect.arrayContaining(match("flat black", paints, english).hits),
   );

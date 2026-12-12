@@ -10,7 +10,7 @@
 
   let { data, children }: LayoutProps = $props();
 
-  // 入力補完と照合に使う公開データ。1行は [メーカー, シリーズ, 品番, 色名]
+  // 入力補完と検索に使う公開データ。1行は [メーカー, シリーズ, 品番, 色名]
   let catalog = $state<string[][]>([]);
   onMount(async () => {
     const res = await fetch("/catalog.json").catch(() => null);
@@ -24,10 +24,10 @@
     | ({ q: string; unknown: false } & ReturnType<typeof match>);
   let verdict = $state<Verdict | null>(null);
   let checking = $state(false);
-  // 後から始めた照合や clear() の後に、遅れて届いた古い応答で判定を上書きしないための番号
+  // 後から始めた検索や clear() の後に、遅れて届いた古い応答で判定を上書きしないための番号
   let last = 0;
 
-  // 照合のたびに最新の所有塗料を取り直す。取れなければ「確認できない」とし、古い一覧では判定しない
+  // 検索のたびに最新の所有塗料を取り直す。取れなければ「確認できない」とし、古い一覧では判定しない
   const check = async (event?: Event, q = query.trim()) => {
     if (event) {
       event.preventDefault();
@@ -41,7 +41,7 @@
     checking = true;
     let next: Verdict;
     try {
-      // 公開データが無いと、日本語名で登録した塗料を英語の色名で照合したときに「持っていない」と誤る
+      // 公開データが無いと、日本語名で登録した塗料を英語の色名で検索したときに「持っていない」と誤る
       if (!catalog.length) {
         const c = await fetch("/catalog.json");
         if (!c.ok) throw new Error(String(c.status));
@@ -61,11 +61,11 @@
   $effect(() => {
     void data.paints;
     untrack(() => {
-      // 照合中は割り込まない(利用者が始めた照合の応答を捨てないため)
+      // 検索中は割り込まない(利用者が始めた検索の応答を捨てないため)
       if (verdict && !checking) check(undefined, verdict.q);
     });
   });
-  // 入力を変えたら判定を消し、入力しながらの絞り込みに戻す(進行中の照合の応答も捨てる)
+  // 入力を変えたら判定を消し、入力しながらの絞り込みに戻す(進行中の検索の応答も捨てる)
   const edit = () => {
     // 一覧を下へ送ったまま入力しても、絞り込んだ結果を先頭から見せる
     scrollTo(0, 0);
@@ -101,7 +101,7 @@
         series.set(paint.series, [...(series.get(paint.series) ?? []), paint]),
       );
     }
-    // サーバーの並びは文字列順(XF-1, XF-10, XF-2)なので、照合結果と同じく品番の数字の大小で並べ直す
+    // サーバーの並びは文字列順(XF-1, XF-10, XF-2)なので、検索結果と同じく品番の数字の大小で並べ直す
     for (const series of makers.values()) {
       for (const rows of series.values()) {
         rows.sort((a, b) => a.code.localeCompare(b.code, "ja", { numeric: true }));
@@ -147,9 +147,9 @@
     document.getElementById(id)?.scrollIntoView();
   };
 
-  // 絞り込みで1件も残らなければ、入力が止まるのを待って照合する。
+  // 絞り込みで1件も残らなければ、入力が止まるのを待って検索する。
   // 手元の一覧だけで「持っていない」と見せず、最新の一覧で判定するため
-  // 日本語入力の変換中は照合しない(変換前のひらがなはカタカナの色名に一致せず、持っていても「持っていない」と出る)
+  // 日本語入力の変換中は検索しない(変換前のひらがなはカタカナの色名に一致せず、持っていても「持っていない」と出る)
   let composing = $state(false);
   $effect(() => {
     if (composing || verdict || checking || groups.length || !normalize(query)) return;
@@ -283,7 +283,7 @@
     </div>
   </nav>
 
-  <!-- 一覧と照合。モバイルで詳細を開いている間は隠す -->
+  <!-- 一覧と検索。モバイルで詳細を開いている間は隠す -->
   <div
     class={cx(
       css({
@@ -383,7 +383,7 @@
             onclick={() => check()}
             disabled={checking}
           >
-            もう一度照合する
+            もう一度検索する
           </button>
         </section>
       {:else if verdict && verdict.hits.length > 0}
@@ -507,7 +507,7 @@
           <!-- 絞り込みで残らなかったときは、判定が出るまでの間も画面を空白にしない(「持っていない」とは書かない) -->
           <p class={cx(t.std16, css({ py: "24px" }))}>
             {#if normalize(query)}
-              {checking ? "照合中…" : "入力を確定すると照合します"}
+              {checking ? "検索中…" : "入力を確定すると検索します"}
             {:else}
               {maker ? `${maker}の塗料は登録されていません。` : "まだ塗料が登録されていません。"}
             {/if}
@@ -567,7 +567,7 @@
       {/if}
       <form role="search" onsubmit={check} class={css({ display: "flex", gap: "8px" })}>
         <div class={css({ flex: "1", minW: "0", display: "flex" })}>
-          <label for="q" class={css({ srOnly: true })}>品番か色名で照合</label>
+          <label for="q" class={css({ srOnly: true })}>品番か色名で検索</label>
           <input
             id="q"
             name="q"
@@ -642,7 +642,7 @@
           >
             <circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5 21 21"></path>
           </svg>
-          照合
+          検索
         </button>
       </form>
     </footer>
