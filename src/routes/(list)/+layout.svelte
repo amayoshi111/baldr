@@ -151,10 +151,10 @@
 
   // 絞り込みで1件も残らなければ、入力が止まるのを待って検索する。
   // 手元の一覧だけで「持っていない」と見せず、最新の一覧で判定するため
-  // 日本語入力の変換中は検索しない(変換前のひらがなはカタカナの色名に一致せず、持っていても「持っていない」と出る)
-  let composing = $state(false);
+  // 日本語入力の変換中も待たない。変換前のひらがなは normalize() がカタカナに寄せるので、カタカナの色名には一致する。
+  // 漢字の色名は、変換するまで一致しない(読みを打っている間は「持っていない」と出る)
   $effect(() => {
-    if (composing || verdict || checking || groups.length || !normalize(query)) return;
+    if (verdict || checking || groups.length || !normalize(query)) return;
     const timer = setTimeout(() => check(), 400);
     return () => clearTimeout(timer);
   });
@@ -520,7 +520,7 @@
           <!-- 絞り込みで残らなかったときは、判定が出るまでの間も画面を空白にしない(「持っていない」とは書かない) -->
           <p class={cx(t.std16, css({ py: "24px" }))}>
             {#if normalize(query)}
-              {checking ? "検索中…" : "入力を確定すると検索します"}
+              検索中…
             {:else}
               {maker ? `${maker}の塗料は登録されていません。` : "まだ塗料が登録されていません。"}
             {/if}
@@ -591,8 +591,6 @@
             autocomplete="off"
             bind:value={query}
             oninput={edit}
-            oncompositionstart={() => (composing = true)}
-            oncompositionend={() => (composing = false)}
             class={css({
               flex: "1",
               minW: "0",
