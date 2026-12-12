@@ -142,8 +142,10 @@
 
   // 絞り込みで1件も残らなければ、入力が止まるのを待って照合する。
   // 手元の一覧だけで「持っていない」と見せず、最新の一覧で判定するため
+  // 日本語入力の変換中は照合しない(変換前のひらがなはカタカナの色名に一致せず、持っていても「持っていない」と出る)
+  let composing = $state(false);
   $effect(() => {
-    if (verdict || checking || groups.length || !normalize(query)) return;
+    if (composing || verdict || checking || groups.length || !normalize(query)) return;
     const timer = setTimeout(() => check(), 400);
     return () => clearTimeout(timer);
   });
@@ -578,6 +580,8 @@
             autocomplete="off"
             bind:value={query}
             oninput={edit}
+            oncompositionstart={() => (composing = true)}
+            oncompositionend={() => (composing = false)}
             class={css({
               flex: "1",
               minW: "0",
