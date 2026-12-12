@@ -35,11 +35,11 @@ const plainClear = (name: string) => /^(clear|クリ[アヤ])$/.test(name.replac
 // 染め: 下地を透かして、溝に濃くたまる塗料(Contrast、Xpress Color、Speedpaint)
 const STAIN = /contrast|xpress|speedpaint|コントラスト|エクスプレス|スピードペイント/;
 
-// クリア: 色の付いた透明な塗料。シェイド、ウォッシュ、インクも下地が透ける
+// クリア: 色の付いた透明な塗料。シェイド、ウォッシュ、インクも下地が透ける。語の頭の clear だけを見る(Nuclear を拾わない)
 const CLEAR_NAME =
-  /clear|クリ[アヤ]|transparent|トランスペアレント|smoke|スモーク|\bink\b|インク|wash|ウォッシュ|glaze|グレーズ/;
+  /\bclear|クリ[アヤ]|transparent|トランスペアレント|smoke|スモーク|\bink\b|インク|wash|ウォッシュ|glaze|グレーズ/;
 const CLEAR_SERIES =
-  /clear|クリ[アヤ]|shade|シェイド|wash|ウォッシュ|glaze|グレーズ|\bink\b|インク/;
+  /\bclear|クリ[アヤ]|shade|シェイド|wash|ウォッシュ|glaze|グレーズ|\bink\b|インク/;
 
 // メタリック: シリーズ名か、色名の金属の語で判定する。品番の無い Games Workshop は固有の色名を並べる
 const METAL_SERIES = /metal|liquid gold|メタル|メタリック/;
