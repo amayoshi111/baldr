@@ -29,7 +29,7 @@
     "@pandacss/preset-base": "^2.6.0",
     "@pandacss/preset-panda": "^2.6.0",
     "@pandacss/vite": "^2.6.0",
-    "@sveltejs/adapter-cloudflare": "^9.0.0",
+    "@sveltejs/adapter-cloudflare": "^10.0.0",
     "@sveltejs/kit": "^3.5.2",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "jose": "^6.3.0",
