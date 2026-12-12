@@ -78,6 +78,8 @@ test("質感: 染め・クリア・メタリックを、シリーズと色名か
   expect(paint("GSIクレオス", "Mr Color", "C47", "Clear Red").finish).toBe("clear");
   expect(paint("Games Workshop", "Air", "", "Angron Red Clear").finish).toBe("clear");
   expect(paint("Games Workshop", "Shade", "", "Nuln Oil").finish).toBe("clear");
+  // clear を含むだけの語(Nuclear)は、クリアにしない
+  expect(paint("ほかのメーカー", "", "", "Nuclear Yellow").finish).toBe("solid");
   expect(paint("GSIクレオス", "Mr Color", "C8", "Silver").finish).toBe("metallic");
   expect(paint("GSIクレオス", "Mr.カラー", "C61", "焼鉄色").finish).toBe("metallic");
   expect(paint("ガイアノーツ", "ガイアカラー", "009", "ブライトシルバー").finish).toBe("metallic");
