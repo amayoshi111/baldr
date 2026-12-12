@@ -7,9 +7,8 @@ export type Row = {
   name: string;
   quantity: number;
   memo?: string;
-  // 手で入力した色(#RRGGBB)と質感。空なら公開データとシリーズ・色名から決める(color.ts)
+  // 手で入力した色(#RRGGBB)。空なら公開データから引く(color.ts)
   color?: string;
-  finish?: string;
 };
 
 // 表記ゆれを吸収する: 全角半角・大文字小文字・空白・ハイフン・中黒・ピリオド・ひらがなとカタカナ

@@ -1,18 +1,17 @@
 <script lang="ts">
   import { css, cx } from "#styled-system/css";
-  import type { Look } from "#lib/color.ts";
   import { registerHref, type Row } from "#lib/match.ts";
   import { center, t } from "#lib/ui.ts";
   import Badge from "./Badge.svelte";
   import Swatch from "./Swatch.svelte";
 
-  // sub: 品番と色名の下に出す補足(メーカー・シリーズ)。look: 色と質感
+  // sub: 品番と色名の下に出す補足(メーカー・シリーズ)。color: 塗料の色(分からなければ無し)
   let {
     row,
-    look,
+    color,
     sub = "",
     current = false,
-  }: { row: Row; look: Look; sub?: string; current?: boolean } = $props();
+  }: { row: Row; color?: string; sub?: string; current?: boolean } = $props();
 
   const line = css({
     display: "flex",
@@ -42,7 +41,7 @@
     >
   </span>
   {#if sub}<span class={cx(t.dns16, css({ color: "sub" }))}>{sub}</span>{/if}
-  <Swatch {look} />
+  <Swatch {color} />
 {/snippet}
 
 {#if row.id}

@@ -1,4 +1,4 @@
-import { isFinish, toHex } from "#lib/color.ts";
+import { toHex } from "#lib/color.ts";
 import { normalize } from "#lib/match.ts";
 
 export type Paint = {
@@ -9,9 +9,8 @@ export type Paint = {
   name: string;
   quantity: number;
   memo: string;
-  // 手で入力した色(#RRGGBB)と質感。空なら、画面が公開データとシリーズ・色名から決める(color.ts)
+  // 手で入力した色(#RRGGBB)。空なら、画面が公開データから引く(color.ts)
   color: string;
-  finish: string;
   photo_key: string | null;
   purchased_at: string;
 };
@@ -107,7 +106,7 @@ export const changeQuantity = async (db: D1Database, id: number, change: number)
 export const updatePaint = async (
   db: D1Database,
   id: number,
-  input: Pick<Paint, "series" | "code" | "name" | "memo" | "color" | "finish">,
+  input: Pick<Paint, "series" | "code" | "name" | "memo" | "color">,
 ) => {
   const name = input.name.trim();
   if (!name) throw new InputError("色名は必須");
@@ -118,17 +117,13 @@ export const updatePaint = async (
   // 空欄は「手入力なし」として保存する
   const color = input.color.trim() && toHex(input.color);
   if (color === undefined) throw new InputError("色は #RRGGBB の形(16進数6桁)で入力する");
-  const finish = input.finish;
-  if (finish && !isFinish(finish)) throw new InputError("質感の値が正しくない");
   const paint = await getPaint(db, id);
   if (!paint) throw new InputError("この塗料は登録されていません");
   if (await findSame(db, paint.maker, series, code, name, id))
     throw new InputError("同じ塗料が既に登録されている");
   await db
-    .prepare(
-      "UPDATE paints SET series = ?, code = ?, name = ?, memo = ?, color = ?, finish = ? WHERE id = ?",
-    )
-    .bind(series, code, name, memo, color, finish, id)
+    .prepare("UPDATE paints SET series = ?, code = ?, name = ?, memo = ?, color = ? WHERE id = ?")
+    .bind(series, code, name, memo, color, id)
     .run();
 };
 

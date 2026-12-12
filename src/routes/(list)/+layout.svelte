@@ -2,7 +2,7 @@
   import { onMount, setContext, untrack } from "svelte";
   import { afterNavigate, beforeNavigate } from "$app/navigation";
   import { page } from "$app/state";
-  import { lookFinder } from "#lib/color.ts";
+  import { colorFinder } from "#lib/color.ts";
   import PaintRow from "#lib/components/PaintRow.svelte";
   import Swatch from "#lib/components/Swatch.svelte";
   import { match, narrow, normalize, registerHref, type Row } from "#lib/match.ts";
@@ -18,9 +18,9 @@
     const res = await fetch("/catalog.json").catch(() => null);
     if (res?.ok) catalog = await res.json();
   });
-  // 塗料の色と質感。詳細画面(子)も同じ公開データで引けるよう、関数を渡す(公開データは後から届くので、取り出す関数にする)
-  const lookOf = $derived(lookFinder(catalog));
-  setContext("lookOf", () => lookOf);
+  // 塗料の色。詳細画面(子)も同じ公開データで引けるよう、関数を渡す(公開データは後から届くので、取り出す関数にする)
+  const colorOf = $derived(colorFinder(catalog));
+  setContext("colorOf", () => colorOf);
 
   let maker = $state<string | null>(null);
   let query = $state("");
@@ -433,7 +433,7 @@
               {#if hit.memo}<span class={cx(t.dns16, css({ color: "subOnInk" }))}
                   >メモ:{hit.memo}</span
                 >{/if}
-              <Swatch look={lookOf(hit)} />
+              <Swatch color={colorOf(hit)} />
             </a>
           {/each}
         </section>
@@ -467,7 +467,7 @@
           <h2 class={sectionTitle}>同じ品番の別シリーズ</h2>
           {#each verdict.sameCode as row (row)}<PaintRow
               {row}
-              look={lookOf(row)}
+              color={colorOf(row)}
               sub={sub(row)}
             />{/each}
         {/if}
@@ -475,7 +475,7 @@
           <h2 class={sectionTitle}>品番が近い塗料</h2>
           {#each verdict.near.slice(0, 10) as row (row)}<PaintRow
               {row}
-              look={lookOf(row)}
+              color={colorOf(row)}
               sub={sub(row)}
             />{/each}
         {/if}
@@ -486,7 +486,7 @@
           <h2 class={sectionTitle}>入力を含む所有塗料</h2>
           {#each verdict.partial as row (row.id)}<PaintRow
               {row}
-              look={lookOf(row)}
+              color={colorOf(row)}
               sub={sub(row)}
             />{/each}
         {/if}
@@ -494,7 +494,7 @@
           <h2 class={sectionTitle}>候補 {verdict.candidates.length}種</h2>
           {#each verdict.candidates.slice(0, 20) as row (row)}<PaintRow
               {row}
-              look={lookOf(row)}
+              color={colorOf(row)}
               sub={sub(row)}
             />{/each}
         {/if}
@@ -535,7 +535,7 @@
             </div>
             {#each s.rows as row (row.id)}<PaintRow
                 {row}
-                look={lookOf(row)}
+                color={colorOf(row)}
                 current={row.id === currentId}
               />{/each}
           {/each}

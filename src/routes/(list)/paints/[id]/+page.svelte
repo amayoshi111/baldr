@@ -2,7 +2,7 @@
   import { getContext } from "svelte";
   import { enhance, type SubmitFunction } from "$app/forms";
   import { afterNavigate } from "$app/navigation";
-  import { FINISHES, toHex, type Look } from "#lib/color.ts";
+  import { toHex } from "#lib/color.ts";
   import BackLink from "#lib/components/BackLink.svelte";
   import Swatch from "#lib/components/Swatch.svelte";
   import type { Row } from "#lib/match.ts";
@@ -12,22 +12,22 @@
 
   let { data, form }: PageProps = $props();
   const paint = $derived(data.paint);
-  // 色と質感は、一覧(親のレイアウト)が読み込んだ公開データから引く
-  const lookOf = getContext<() => (row: Row) => Look>("lookOf");
-  const look = $derived(lookOf()(paint));
+  // 色は、一覧(親のレイアウト)が読み込んだ公開データから引く
+  const colorOf = getContext<() => (row: Row) => string | undefined>("colorOf");
+  const color = $derived(colorOf()(paint));
 
   let editing = $state(false);
   let busy = $state(false);
-  // 編集中の色と質感。入力しながら、色の見え方を出す
-  let draft = $state({ color: "", finish: "" });
+  // 編集中の色。入力しながら、色の見え方を出す
+  let draft = $state("");
   const startEditing = () => {
-    draft = { color: paint.color, finish: paint.finish };
+    draft = paint.color;
     editing = true;
   };
   // 別の塗料へ移ってもこの部品は使い回され、編集中の値が残る(前の塗料の色を次の塗料に保存してしまう)
   afterNavigate(() => (editing = false));
-  const draftColor = $derived(toHex(draft.color));
-  const preview = $derived(lookOf()({ ...paint, color: draftColor ?? "", finish: draft.finish }));
+  const draftColor = $derived(toHex(draft));
+  const preview = $derived(colorOf()({ ...paint, color: draftColor ?? "" }));
 
   // 送信中は二重に押せないようにし、成功しても入力欄を初期化しない(初期化すると表示が空になる)
   const submit =
@@ -169,7 +169,7 @@
           id="color"
           class={cx(field, monoFamily)}
           name="color"
-          bind:value={draft.color}
+          bind:value={draft}
           placeholder="#RRGGBB"
           autocomplete="off"
           autocapitalize="characters"
@@ -180,24 +180,12 @@
           16進数6桁で入力します。空欄にすると、公開データの色を使います
         </p>
       </div>
-      <label class={stack}
-        ><span class={t.std17}>質感</span><select
-          class={field}
-          name="finish"
-          bind:value={draft.finish}
-        >
-          <option value="">自動(シリーズと色名から判定)</option>
-          {#each Object.entries(FINISHES) as [value, label] (value)}
-            <option {value}>{label}</option>
-          {/each}
-        </select></label
-      >
       <div class={stack}>
         <span class={t.std17}>色の見え方</span>
-        {#if draft.color.trim() && !draftColor}
+        {#if draft.trim() && !draftColor}
           <p class={t.std16}>色を読めません(例: #1A2B3C)</p>
-        {:else if preview.color || preview.finish === "none"}
-          <Swatch look={preview} large />
+        {:else if preview}
+          <Swatch color={preview} large />
         {:else}
           <p class={t.std16}>色は未登録</p>
         {/if}
@@ -225,14 +213,12 @@
   {:else}
     <section class={css({ display: "flex", flexDirection: "column", gap: "4px" })}>
       <h2 class={t.std17}>色</h2>
-      {#if look.color || look.finish === "none"}
-        <Swatch {look} large />
+      {#if color}
+        <Swatch {color} large />
         <!-- 公開データの色は出どころが分からず、誤りもある。メーカーの色見本とは違うことを伝える -->
-        {#if look.color}
-          <p class={cx(t.std16, css({ color: "sub" }))}>
-            {look.manual ? "手入力" : "公開データの参考値"}
-          </p>
-        {/if}
+        <p class={cx(t.std16, css({ color: "sub" }))}>
+          {paint.color ? "手入力" : "公開データの参考値"}
+        </p>
       {:else}
         <p class={t.std16}>未登録</p>
       {/if}
