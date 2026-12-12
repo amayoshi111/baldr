@@ -1,7 +1,7 @@
 // 色と質感: 手で入力した値を優先し、無ければ公開データ(catalog.json)とシリーズ・色名から決める
 import { key, normalize, type Row } from "#lib/match.ts";
 
-// 質感。色の四角の描き方と、添える文字を決める(Swatch.svelte)
+// 質感。色の四角の描き方と、添える文字を決める(Swatch.svelte)。編集画面の選択肢もこの順
 export const FINISHES = {
   solid: "通常",
   metallic: "メタリック",
@@ -10,9 +10,16 @@ export const FINISHES = {
   none: "無色",
 } as const;
 export type Finish = keyof typeof FINISHES;
+export const isFinish = (value: string): value is Finish => Object.hasOwn(FINISHES, value);
 
 // color が無ければ「色は未登録」。ただし無色は白で描く。manual は、色が手入力か公開データか
 export type Look = { color?: string; finish: Finish; manual: boolean };
+
+// 手で入力した色を、保存する形(#RRGGBB の大文字)にする。# は省ける。色として読めなければ undefined
+export const toHex = (text: string) => {
+  const hex = text.trim().replace(/^#/, "").toUpperCase();
+  return /^[0-9A-F]{6}$/.test(hex) ? `#${hex}` : undefined;
+};
 
 // 判定は、全角半角と大文字小文字だけをそろえた文字列で行う(語の区切りを使うので、空白は残す)
 const fold = (text = "") => text.normalize("NFKC").toLowerCase();
@@ -84,8 +91,7 @@ export const lookFinder = (catalog: string[][]) => {
       // シリーズによって色が違う色名(Games Workshop の Base と Air)は、どれか分からないので使わない
       if (new Set(rows.map((r) => r[4])).size === 1) row = rows[0];
     }
-    const finish =
-      paint.finish && paint.finish in FINISHES ? (paint.finish as Finish) : detect(paint, row);
+    const finish = paint.finish && isFinish(paint.finish) ? paint.finish : detect(paint, row);
     return {
       color: paint.color || (finish === "none" ? undefined : known(row)),
       finish,

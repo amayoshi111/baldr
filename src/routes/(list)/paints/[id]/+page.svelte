@@ -1,11 +1,11 @@
 <script lang="ts">
   import { getContext } from "svelte";
   import { enhance, type SubmitFunction } from "$app/forms";
-  import type { Look } from "#lib/color.ts";
+  import { FINISHES, toHex, type Look } from "#lib/color.ts";
   import BackLink from "#lib/components/BackLink.svelte";
   import Swatch from "#lib/components/Swatch.svelte";
   import type { Row } from "#lib/match.ts";
-  import { center, field, pill, solid, stack, t } from "#lib/ui.ts";
+  import { center, field, monoFamily, pill, solid, stack, t } from "#lib/ui.ts";
   import { css, cx } from "#styled-system/css";
   import type { PageProps } from "./$types";
 
@@ -17,6 +17,14 @@
 
   let editing = $state(false);
   let busy = $state(false);
+  // 編集中の色と質感。入力しながら、色の見え方を出す
+  let draft = $state({ color: "", finish: "" });
+  const startEditing = () => {
+    draft = { color: paint.color, finish: paint.finish };
+    editing = true;
+  };
+  const draftColor = $derived(toHex(draft.color));
+  const preview = $derived(lookOf()({ ...paint, color: draftColor ?? "", finish: draft.finish }));
 
   // 送信中は二重に押せないようにし、成功しても入力欄を初期化しない(初期化すると表示が空になる)
   const submit =
@@ -152,6 +160,45 @@
           autocapitalize="characters"
         /></label
       >
+      <div class={stack}>
+        <label for="color" class={t.std17}>色</label>
+        <input
+          id="color"
+          class={cx(field, monoFamily)}
+          name="color"
+          bind:value={draft.color}
+          placeholder="#RRGGBB"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          aria-describedby="color-hint"
+        />
+        <p id="color-hint" class={cx(t.std16, css({ color: "sub" }))}>
+          16進数6桁で入力します。空欄にすると、公開データの色を使います
+        </p>
+      </div>
+      <label class={stack}
+        ><span class={t.std17}>質感</span><select
+          class={field}
+          name="finish"
+          bind:value={draft.finish}
+        >
+          <option value="">自動(シリーズと色名から判定)</option>
+          {#each Object.entries(FINISHES) as [value, label] (value)}
+            <option {value}>{label}</option>
+          {/each}
+        </select></label
+      >
+      <div class={stack}>
+        <span class={t.std17}>色の見え方</span>
+        {#if draft.color.trim() && !draftColor}
+          <p class={t.std16}>色を読めません(例: #1A2B3C)</p>
+        {:else if preview.color || preview.finish === "none"}
+          <Swatch look={preview} large />
+        {:else}
+          <p class={t.std16}>色は未登録</p>
+        {/if}
+      </div>
       <label class={stack}
         ><span class={t.std17}>メモ</span><textarea
           class={cx(field, css({ py: "12px" }))}
@@ -202,9 +249,7 @@
         columnGap: "16px",
       })}
     >
-      <button type="button" class={cx(t.oln16, pill)} onclick={() => (editing = true)}
-        >編集する</button
-      >
+      <button type="button" class={cx(t.oln16, pill)} onclick={startEditing}>編集する</button>
       <form
         method="POST"
         action="/paints/{paint.id}?/delete"

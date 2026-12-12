@@ -23,6 +23,8 @@ export const actions: Actions = {
         code: text(form, "code"),
         name: text(form, "name"),
         memo: text(form, "memo"),
+        color: text(form, "color"),
+        finish: text(form, "finish"),
       }),
     );
   },
