@@ -31,7 +31,7 @@
     if (res?.ok) catalog = await res.json();
   });
 
-  // 照合結果の「登録」から来たときは、その塗料を入力済みにする
+  // 検索結果の「登録」から来たときは、その塗料を入力済みにする
   const preset = page.url.searchParams;
   const presetMaker = preset.get("maker") ?? "";
   let maker = $state(presetMaker);
