@@ -244,8 +244,8 @@
           <span>{name ?? "すべて"}</span>
           <span class={t.mono16}>{countOf(name)}</span>
         </button>
-        <!-- 選んだメーカーの下にシリーズを並べ、押すとその見出しへ移動する -->
-        {#if name && maker === name}
+        <!-- 選んだメーカーの下にシリーズを並べ、押すとその見出しへ移動する(判定の表示中は見出しが無いので出さない) -->
+        {#if name && maker === name && !verdict}
           {#each groups[0]?.series ?? [] as s (s.name)}
             <button
               type="button"
