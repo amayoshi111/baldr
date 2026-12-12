@@ -4,7 +4,6 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import BackLink from "#lib/components/BackLink.svelte";
-  import Ruler from "#lib/components/Ruler.svelte";
   import Suggest, { type Option } from "#lib/components/Suggest.svelte";
   import { unowned, type Row } from "#lib/match.ts";
   import {
@@ -98,14 +97,13 @@
 <svelte:head><title>塗料を登録 - baldr</title></svelte:head>
 
 <div class={css({ maxW: "384px", mx: "auto" })}>
-  <header class={css({ p: "16px 16px 0", display: "flex", flexDirection: "column", gap: "8px" })}>
+  <header class={css({ display: "flex", p: "16px 16px 0" })}>
     <BackLink />
-    <Ruler />
   </header>
 
   <form
     method="POST"
-    class={css({ p: "16px 16px 24px", display: "flex", flexDirection: "column", gap: "24px" })}
+    class={css({ p: "16px 16px 32px", display: "flex", flexDirection: "column", gap: "24px" })}
     use:enhance={() => {
       busy = true;
       return async ({ update }) => {
@@ -124,8 +122,7 @@
         class={css({
           display: "grid",
           gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-          columnGap: "32px",
-          rowGap: "8px",
+          gap: "8px",
         })}
       >
         {#each MAKERS as name (name)}
@@ -148,7 +145,7 @@
         </button>
       </div>
       {#if other}
-        <label for="maker-name" class={t.std17}>メーカー名</label>
+        <label for="maker-name" class={cx(t.std17, css({ mt: "8px" }))}>メーカー名</label>
         <input
           id="maker-name"
           list="maker-names"

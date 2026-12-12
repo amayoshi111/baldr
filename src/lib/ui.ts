@@ -4,7 +4,8 @@ import { css } from "#styled-system/css";
 const mono = "'Noto Sans Mono','Noto Sans JP',ui-monospace,monospace";
 
 export const t = {
-  dsp64: css({ fontSize: "64px", lineHeight: "1.4", fontWeight: "700" }),
+  // 数字1行にしか使わない。行送りを付けると、数字の上下に空きが出て周りとの間隔が狂う
+  dsp64: css({ fontSize: "64px", lineHeight: "1", fontWeight: "700" }),
   dsp48: css({ fontSize: "48px", lineHeight: "1.4", fontWeight: "700" }),
   std28: css({ fontSize: "28px", lineHeight: "1.5", fontWeight: "700", letterSpacing: ".01em" }),
   std17: css({ fontSize: "17px", lineHeight: "1.7", fontWeight: "700", letterSpacing: ".02em" }),
@@ -15,13 +16,6 @@ export const t = {
   mono17: css({ fontFamily: mono, fontSize: "17px", lineHeight: "1.5", fontWeight: "700" }),
   mono16: css({ fontFamily: mono, fontSize: "16px", lineHeight: "1.5", fontWeight: "400" }),
 };
-
-// 4列のグリッド(列間32px)。本数の枠が1列、内容が残り
-export const grid4 = css({
-  display: "grid",
-  gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-  columnGap: "32px",
-});
 
 // 持っていない(0本)を表す斜線
 export const hatch = css({

@@ -1,18 +1,25 @@
 <script lang="ts">
   import { css, cx } from "#styled-system/css";
   import { registerHref, type Row } from "#lib/match.ts";
-  import { center, grid4, t } from "#lib/ui.ts";
+  import { center, t } from "#lib/ui.ts";
   import Badge from "./Badge.svelte";
 
   // sub: 品番と色名の下に出す補足(メーカー・シリーズ)
   let { row, sub = "", current = false }: { row: Row; sub?: string; current?: boolean } = $props();
 
-  const line = cx(grid4, css({ minH: "64px", borderBottom: "1px solid token(colors.rule)" }));
+  const line = css({
+    display: "flex",
+    columnGap: "16px",
+    minH: "64px",
+    borderBottom: "1px solid token(colors.rule)",
+  });
   const info = css({
+    flex: "1",
+    minW: "0",
     display: "flex",
     flexDirection: "column",
     justifyContent: "center",
-    gap: "2px",
+    gap: "4px",
     py: "8px",
   });
   const label = $derived(`${row.code} ${row.name} ${sub}`);
@@ -22,7 +29,10 @@
   <span
     class={css({ display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: "8px" })}
   >
-    <span class={t.mono17}>{row.code}</span><span class={t.dns17}>{row.name}</span>
+    <!-- 品番の無い塗料で、空の要素に列間が付いて色名がずれないようにする -->
+    {#if row.code}<span class={t.mono17}>{row.code}</span>{/if}<span class={t.dns17}
+      >{row.name}</span
+    >
   </span>
   {#if sub}<span class={cx(t.dns16, css({ color: "sub" }))}>{sub}</span>{/if}
 {/snippet}
@@ -35,13 +45,13 @@
     class={cx(line, css({ "&[aria-current=true]": { bg: "#F2F2F2" } }))}
   >
     <Badge quantity={row.quantity} />
-    <span class={cx(info, css({ gridColumn: "span 3" }))}>{@render body()}</span>
+    <span class={info}>{@render body()}</span>
   </a>
 {:else}
   <div class={line}>
     <Badge quantity={0} />
-    <span class={cx(info, css({ gridColumn: "span 2" }))}>{@render body()}</span>
-    <span class={css({ display: "flex", alignItems: "center", justifyContent: "flex-end" })}>
+    <span class={info}>{@render body()}</span>
+    <span class={center}>
       <a
         href={registerHref(row)}
         aria-label="{label}を登録"

@@ -164,7 +164,7 @@
             display: "flex",
             flexDirection: "column",
             justifyContent: "center",
-            gap: "2px",
+            gap: "4px",
             py: "8px",
           })}
         >

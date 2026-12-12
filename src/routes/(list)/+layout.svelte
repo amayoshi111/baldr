@@ -3,9 +3,8 @@
   import { afterNavigate, beforeNavigate } from "$app/navigation";
   import { page } from "$app/state";
   import PaintRow from "#lib/components/PaintRow.svelte";
-  import Ruler from "#lib/components/Ruler.svelte";
   import { match, normalize, registerHref, type Row } from "#lib/match.ts";
-  import { center, grid4, hatch, heading, MAKERS, pill, solid, t } from "#lib/ui.ts";
+  import { center, hatch, heading, MAKERS, pill, solid, t } from "#lib/ui.ts";
   import { css, cx } from "#styled-system/css";
   import type { LayoutProps } from "./$types";
 
@@ -116,15 +115,18 @@
 
   const sectionTitle = cx(
     t.std17,
-    css({ pt: "16px", pb: "8px", borderBottom: "2px solid token(colors.ink)" }),
+    css({ pt: "32px", pb: "8px", borderBottom: "2px solid token(colors.ink)" }),
   );
   const verdictBox = css({
     px: "16px",
     py: "24px",
     display: "flex",
     flexDirection: "column",
-    gap: "16px",
+    gap: "8px",
   });
+  // 本数(または 0 や ? の枠)と判定の言葉を、数字の下端でそろえて並べる
+  const verdictLine = css({ display: "flex", alignItems: "baseline", columnGap: "16px" });
+  const verdictMark = css({ flex: "none", w: "64px", h: "80px" });
 </script>
 
 <svelte:head><title>baldr</title></svelte:head>
@@ -147,7 +149,7 @@
       p: "32px 16px",
       display: "flex",
       flexDirection: "column",
-      gap: "24px",
+      gap: "32px",
     })}
   >
     <span class={t.mono17}>baldr</span>
@@ -161,7 +163,7 @@
       aria-labelledby="nav-maker"
       class={css({ display: "flex", flexDirection: "column" })}
     >
-      <h2 id="nav-maker" class={t.std17}>メーカー</h2>
+      <h2 id="nav-maker" class={cx(t.std17, css({ mb: "8px" }))}>メーカー</h2>
       {#each [null, ...makers] as name (name ?? "")}
         <button
           type="button"
@@ -169,9 +171,13 @@
           onclick={() => (maker = name)}
           class={cx(
             t.dns16,
-            heading,
             css({
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
               minH: "44px",
+              // 文字は見出しと左端をそろえ、選択中の黒地だけを外へ 8px 広げる
+              mx: "-8px",
               px: "8px",
               cursor: "pointer",
               _pressed: { bg: "ink", color: "paper", fontWeight: "700" },
@@ -198,20 +204,9 @@
       onDetail && css({ hideBelow: "md" }),
     )}
   >
-    <header
-      class={css({
-        hideFrom: "md",
-        p: "16px 16px 0",
-        display: "flex",
-        flexDirection: "column",
-        gap: "8px",
-      })}
-    >
-      <div class={heading}>
-        <span class={t.mono17}>baldr</span>
-        <span class={t.mono16}>{tally(data.paints)}</span>
-      </div>
-      <Ruler />
+    <header class={cx(heading, css({ hideFrom: "md", p: "16px" }))}>
+      <span class={t.mono17}>baldr</span>
+      <span class={t.mono16}>{tally(data.paints)}</span>
     </header>
 
     <!-- 差し込まれた要素は読み上げられないことがあるため、常にある要素を読み上げ対象にする -->
@@ -226,13 +221,18 @@
             <span class={t.oln16}>判定</span>
             <span class={cx(t.mono16, css({ color: "sub" }))}>入力 {verdict.q}</span>
           </div>
-          <div class={cx(grid4, css({ alignItems: "baseline" }))}>
-            <span class={cx(t.dsp64, center, css({ border: "2px dashed token(colors.ink)" }))}
-              >?</span
+          <div class={verdictLine}>
+            <span
+              class={cx(
+                t.dsp64,
+                center,
+                verdictMark,
+                css({ border: "2px dashed token(colors.ink)" }),
+              )}>?</span
             >
-            <h1 class={cx(t.std28, css({ gridColumn: "span 3" }))}>確認できない</h1>
+            <h1 class={t.std28}>確認できない</h1>
           </div>
-          <p class={cx(t.std17, css({ color: "danger" }))}>通信に失敗しました</p>
+          <p class={cx(t.std17, css({ mt: "8px", color: "danger" }))}>通信に失敗しました</p>
           <button
             type="button"
             class={cx(t.oln16, pill, solid, css({ h: "56px", rounded: "28px" }))}
@@ -248,11 +248,11 @@
             <span class={t.oln16}>判定</span>
             <span class={cx(t.mono16, css({ color: "subOnInk" }))}>入力 {verdict.q}</span>
           </div>
-          <div class={cx(grid4, css({ alignItems: "baseline" }))}>
+          <div class={verdictLine}>
             <span class={css({ whiteSpace: "nowrap" })}
               ><span class={t.dsp64}>{verdict.total}</span><span class={t.std28}>本</span></span
             >
-            <h1 class={cx(t.std28, css({ gridColumn: "span 3" }))}>持っている</h1>
+            <h1 class={t.std28}>持っている</h1>
           </div>
           {#each verdict.hits as hit (hit.id)}
             <a
@@ -261,6 +261,7 @@
                 display: "flex",
                 flexDirection: "column",
                 gap: "4px",
+                mt: "8px",
                 borderTop: "1px solid #767676",
                 pt: "16px",
               })}
@@ -292,9 +293,9 @@
             <span class={t.oln16}>判定</span>
             <span class={cx(t.mono16, css({ color: "sub" }))}>入力 {verdict.q}</span>
           </div>
-          <div class={cx(grid4, css({ alignItems: "baseline" }))}>
-            <span class={cx(t.dsp64, hatch, center)}>0</span>
-            <h1 class={cx(t.std28, css({ gridColumn: "span 3" }))}>持っていない</h1>
+          <div class={verdictLine}>
+            <span class={cx(t.dsp64, hatch, center, verdictMark)}>0</span>
+            <h1 class={t.std28}>持っていない</h1>
           </div>
         </section>
       {/if}
@@ -321,17 +322,17 @@
               sub={sub(row)}
             />{/each}
         {/if}
-        <a href={registerHref({ name: verdict.q })} class={cx(t.oln16, pill, css({ my: "24px" }))}
+        <a href={registerHref({ name: verdict.q })} class={cx(t.oln16, pill, css({ my: "32px" }))}
           >手入力で登録する</a
         >
       </main>
     {:else}
-      <main class={css({ flex: "1", px: "16px", pb: "16px" })}>
+      <main class={css({ flex: "1", px: "16px", pb: "32px" })}>
         {#each groups as [makerName, seriesMap] (makerName)}
           <div
             class={cx(
               heading,
-              css({ pt: "16px", pb: "8px", borderBottom: "2px solid token(colors.ink)" }),
+              css({ pt: "32px", pb: "8px", borderBottom: "2px solid token(colors.ink)" }),
             )}
           >
             <h1 class={t.std28}>{makerName}</h1>
@@ -492,7 +493,11 @@
   <!-- 詳細。モバイルでは全画面、デスクトップでは右の列 -->
   <aside
     aria-label="選択中の塗料"
-    class={cx(css({ md: { position: "sticky", top: "0" } }), !onDetail && css({ hideBelow: "md" }))}
+    class={cx(
+      // 編集中は画面より背が高くなる。固定したままでは下のボタンに届かないので、列の中で送れるようにする
+      css({ md: { position: "sticky", top: "0", maxH: "100dvh", overflowY: "auto" } }),
+      !onDetail && css({ hideBelow: "md" }),
+    )}
   >
     {@render children()}
   </aside>
