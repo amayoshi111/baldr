@@ -190,7 +190,7 @@ Access の設定が外れたり誤ったりしても、検証できない要求�
 `package.json` が無い状態で追加するとエラーになるため、雛形作成と同時に追加する。
 
 - 毎週土曜 05:00(Asia/Tokyo)、`open-pull-requests-limit: 10`、担当者 `amkkr`
-- パッケージ側(`package-ecosystem: "bun"`): コミット接頭辞 `deps`(`include: scope`)、直接・間接依存の両方を対象、関連パッケージは `groups` でまとめる
+- パッケージ側(`package-ecosystem: "bun"`): コミット接頭辞 `deps`(`include: scope`)、直接・間接依存の両方を対象、patch と minor は全パッケージを1本の PR にまとめ(`groups` の先頭の `minor-and-patch`)、major は関連パッケージごとの `groups` でまとめる
 - `github-actions` も同じスケジュールで対象にする
 - `cooldown` は書かず、GitHub の既定に任せる(2026-07-14 から、設定が無くても全エコシステムの version updates に3日の cooldown が掛かる)。
   `lazy-note` の設定(`cooldown.default-days: 3` を明記)とはこの点が違う
