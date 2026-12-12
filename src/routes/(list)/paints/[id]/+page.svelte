@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getContext } from "svelte";
   import { enhance, type SubmitFunction } from "$app/forms";
+  import { afterNavigate } from "$app/navigation";
   import { FINISHES, toHex, type Look } from "#lib/color.ts";
   import BackLink from "#lib/components/BackLink.svelte";
   import Swatch from "#lib/components/Swatch.svelte";
@@ -23,6 +24,8 @@
     draft = { color: paint.color, finish: paint.finish };
     editing = true;
   };
+  // 別の塗料へ移ってもこの部品は使い回され、編集中の値が残る(前の塗料の色を次の塗料に保存してしまう)
+  afterNavigate(() => (editing = false));
   const draftColor = $derived(toHex(draft.color));
   const preview = $derived(lookOf()({ ...paint, color: draftColor ?? "", finish: draft.finish }));
 
