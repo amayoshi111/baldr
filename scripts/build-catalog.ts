@@ -7,8 +7,8 @@ const BASE = `https://raw.githubusercontent.com/Arcturus5404/miniature-paints/${
 
 const MAKERS = [
   { file: "MrHobby", maker: "GSIクレオス" },
-  { file: "Vallejo", maker: "ファレホ" },
-  { file: "Citadel_Colour", maker: "シタデル" },
+  { file: "Vallejo", maker: "Vallejo" },
+  { file: "Citadel_Colour", maker: "Games Workshop" },
   { file: "Tamiya", maker: "タミヤ" },
 ];
 

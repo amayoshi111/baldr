@@ -16,7 +16,7 @@ export const normalize = (text: string) =>
     .toLowerCase()
     .replace(/[\s\-‐ー・.]/g, "");
 
-// 表記ゆれは addPaint と同じく吸収する。色名は日本語と英語で違うことがあるので、品番があれば品番で比べる(品番の無いシタデルは色名)
+// 表記ゆれは addPaint と同じく吸収する。色名は日本語と英語で違うことがあるので、品番があれば品番で比べる(品番の無い Games Workshop は色名)
 const key = (row: Row) =>
   [row.maker, normalize(row.series), normalize(row.code) || normalize(row.name)].join("\t");
 
@@ -46,7 +46,7 @@ export const suggest = <T extends { code?: string; text: string }>(
   const q = normalize(query);
   const hit = options.filter((o) => normalize(`${o.code ?? ""}${o.text}`).includes(q));
   if (!q) return hit.slice(0, limit);
-  // 順位は候補ごとに1回だけ求める(比較のたびに求めると、ファレホで「7」と打って1000件を並べるときに重い)
+  // 順位は候補ごとに1回だけ求める(比較のたびに求めると、Vallejo で「7」と打って1000件を並べるときに重い)
   return hit
     .map((option) => {
       const code = normalize(option.code ?? "");

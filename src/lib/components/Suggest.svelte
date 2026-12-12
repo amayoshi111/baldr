@@ -186,7 +186,7 @@
               columnGap: "8px",
             })}
           >
-            <!-- 品番の無い候補(シリーズ、シタデルなど)で、空の要素に列間が付いて文字がずれないようにする -->
+            <!-- 品番の無い候補(シリーズ、Games Workshop など)で、空の要素に列間が付いて文字がずれないようにする -->
             {#if option.code}<span class={t.mono17}>{option.code}</span>{/if}
             <Combobox.ItemText class={t.dns17}>{option.text}</Combobox.ItemText>
           </span>
