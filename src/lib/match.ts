@@ -9,12 +9,14 @@ export type Row = {
   memo?: string;
 };
 
-// 表記ゆれを吸収する: 全角半角・大文字小文字・空白・ハイフン・中黒・ピリオド
+// 表記ゆれを吸収する: 全角半角・大文字小文字・空白・ハイフン・中黒・ピリオド・ひらがなとカタカナ
 export const normalize = (text: string) =>
   text
     .normalize("NFKC")
     .toLowerCase()
-    .replace(/[\s\-‐ー・.]/g, "");
+    .replace(/[\s\-‐ー・.]/g, "")
+    // ひらがなはカタカナに寄せる(変換前の「ふらっと」を、カタカナの色名「フラット」に一致させる)
+    .replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
 
 // 表記ゆれは addPaint と同じく吸収する。色名は日本語と英語で違うことがあるので、品番があれば品番で比べる(品番の無い Games Workshop は色名)
 const key = (row: Row) =>
