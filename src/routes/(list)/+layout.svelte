@@ -246,7 +246,7 @@
         </button>
         <!-- 選んだメーカーの下にシリーズを並べ、押すとその見出しへ移動する(判定の表示中は見出しが無いので出さない) -->
         {#if name && maker === name && !verdict}
-          {#each groups[0]?.series ?? [] as s (s.name)}
+          {#each groups[0]?.series ?? [] as s (s.id)}
             <button
               type="button"
               aria-current={s.id === here ? "true" : undefined}
@@ -471,7 +471,7 @@
             <h1 class={t.std28}>{g.name}</h1>
             <span class={t.mono16}>{tally(g.rows)}</span>
           </div>
-          {#each g.series as s (s.name)}
+          {#each g.series as s (s.id)}
             <!-- 目次から移動したとき、上端に固定した帯の下に見出しが来るようにする -->
             <div
               id={s.id}
@@ -707,7 +707,7 @@
         <span class={t.mono16}>{tally(g.rows)}</span>
       </div>
       <div class={css({ display: "flex", flexWrap: "wrap", gap: "8px", pt: "8px" })}>
-        {#each g.series as s (s.name)}
+        {#each g.series as s (s.id)}
           <button
             type="button"
             aria-current={s.id === here ? "true" : undefined}
