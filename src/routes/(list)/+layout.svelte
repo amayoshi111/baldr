@@ -444,6 +444,12 @@
             <span class={cx(t.dsp64, hatch, center, verdictMark)}>0</span>
             <h1 class={t.std28}>持っていない</h1>
           </div>
+          <!-- 見出しだけを見て買わないよう、下の一覧に所有塗料があることを判定の中でも伝える -->
+          {#if verdict.partial.length}
+            <p class={cx(t.std17, css({ mt: "8px" }))}>
+              入力を含む所有塗料が{verdict.partial.length}種あります
+            </p>
+          {/if}
         </section>
       {/if}
     </div>
