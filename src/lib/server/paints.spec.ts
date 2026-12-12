@@ -1,4 +1,6 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { getPlatformProxy } from "wrangler";
 import {
@@ -14,7 +16,15 @@ import {
 let proxy: Awaited<ReturnType<typeof getPlatformProxy<Env>>>;
 
 beforeAll(async () => {
-  proxy = await getPlatformProxy<Env>({ persist: false });
+  // getPlatformProxy は Wrangler の設定ファイルしか読まないので、D1 だけを書いた設定を渡す
+  const configPath = join(mkdtempSync(join(tmpdir(), "baldr-")), "wrangler.json");
+  writeFileSync(
+    configPath,
+    JSON.stringify({
+      d1_databases: [{ binding: "DB", database_name: "baldr", database_id: "test" }],
+    }),
+  );
+  proxy = await getPlatformProxy<Env>({ persist: false, configPath });
   // shortcut: exec は1行1文なので改行を潰している。SQL に -- コメントや改行入りの文字列を書くと壊れる
   for (const file of readdirSync("migrations").sort())
     await proxy.env.DB.exec(readFileSync(`migrations/${file}`, "utf8").replaceAll("\n", " "));

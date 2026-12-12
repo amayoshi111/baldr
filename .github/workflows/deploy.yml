@@ -50,9 +50,9 @@ jobs:
       - name: Build
         run: bun run build
 
-      # トークンは wrangler を呼ぶステップにだけ渡す
+      # トークンは cf を呼ぶステップにだけ渡す
       - name: Apply D1 migrations
-        run: bunx --no-install wrangler d1 migrations apply baldr --remote
+        run: bunx --no-install cf d1 migrations apply 5d787bb9-36c0-45a5-99b1-6e8494132b01
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -60,7 +60,7 @@ jobs:
       # 公開リポジトリのログは誰でも読めるので、公開先の URL は伏せる
       - name: Deploy
         run: |
-          bunx --no-install wrangler deploy 2>&1 | sed -E 's/[a-z0-9.-]+\.workers\.dev/***.workers.dev/g'
+          bunx --no-install cf deploy --prebuilt 2>&1 | sed -E 's/[a-z0-9.-]+\.workers\.dev/***.workers.dev/g'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
