@@ -1,12 +1,19 @@
 <script lang="ts">
+  import { getContext } from "svelte";
   import { enhance, type SubmitFunction } from "$app/forms";
+  import type { Look } from "#lib/color.ts";
   import BackLink from "#lib/components/BackLink.svelte";
+  import Swatch from "#lib/components/Swatch.svelte";
+  import type { Row } from "#lib/match.ts";
   import { center, field, pill, solid, stack, t } from "#lib/ui.ts";
   import { css, cx } from "#styled-system/css";
   import type { PageProps } from "./$types";
 
   let { data, form }: PageProps = $props();
   const paint = $derived(data.paint);
+  // 色と質感は、一覧(親のレイアウト)が読み込んだ公開データから引く
+  const lookOf = getContext<() => (row: Row) => Look>("lookOf");
+  const look = $derived(lookOf()(paint));
 
   let editing = $state(false);
   let busy = $state(false);
@@ -166,6 +173,20 @@
       </div>
     </form>
   {:else}
+    <section class={css({ display: "flex", flexDirection: "column", gap: "4px" })}>
+      <h2 class={t.std17}>色</h2>
+      {#if look.color || look.finish === "none"}
+        <Swatch {look} large />
+        <!-- 公開データの色は出どころが分からず、誤りもある。メーカーの色見本とは違うことを伝える -->
+        {#if look.color}
+          <p class={cx(t.std16, css({ color: "sub" }))}>
+            {look.manual ? "手入力" : "公開データの参考値"}
+          </p>
+        {/if}
+      {:else}
+        <p class={t.std16}>未登録</p>
+      {/if}
+    </section>
     <section class={css({ display: "flex", flexDirection: "column", gap: "4px" })}>
       <h2 class={t.std17}>メモ</h2>
       <p class={cx(t.std16, css({ whiteSpace: "pre-wrap" }))}>{paint.memo || "なし"}</p>

@@ -1,8 +1,10 @@
 <script lang="ts">
-  import { onMount, untrack } from "svelte";
+  import { onMount, setContext, untrack } from "svelte";
   import { afterNavigate, beforeNavigate } from "$app/navigation";
   import { page } from "$app/state";
+  import { lookFinder } from "#lib/color.ts";
   import PaintRow from "#lib/components/PaintRow.svelte";
+  import Swatch from "#lib/components/Swatch.svelte";
   import { match, narrow, normalize, registerHref, type Row } from "#lib/match.ts";
   import { center, hatch, heading, MAKERS, pill, solid, t } from "#lib/ui.ts";
   import { css, cx } from "#styled-system/css";
@@ -10,12 +12,15 @@
 
   let { data, children }: LayoutProps = $props();
 
-  // 入力補完と検索に使う公開データ。1行は [メーカー, シリーズ, 品番, 色名]
+  // 入力補完と検索、色に使う公開データ。1行は [メーカー, シリーズ, 品番, 色名, 色]
   let catalog = $state<string[][]>([]);
   onMount(async () => {
     const res = await fetch("/catalog.json").catch(() => null);
     if (res?.ok) catalog = await res.json();
   });
+  // 塗料の色と質感。詳細画面(子)も同じ公開データで引けるよう、関数を渡す(公開データは後から届くので、取り出す関数にする)
+  const lookOf = $derived(lookFinder(catalog));
+  setContext("lookOf", () => lookOf);
 
   let maker = $state<string | null>(null);
   let query = $state("");
@@ -428,6 +433,7 @@
               {#if hit.memo}<span class={cx(t.dns16, css({ color: "subOnInk" }))}
                   >メモ:{hit.memo}</span
                 >{/if}
+              <Swatch look={lookOf(hit)} />
             </a>
           {/each}
         </section>
@@ -459,23 +465,36 @@
       <main class={css({ flex: "1", px: "16px" })}>
         {#if verdict.sameCode.length}
           <h2 class={sectionTitle}>同じ品番の別シリーズ</h2>
-          {#each verdict.sameCode as row (row)}<PaintRow {row} sub={sub(row)} />{/each}
+          {#each verdict.sameCode as row (row)}<PaintRow
+              {row}
+              look={lookOf(row)}
+              sub={sub(row)}
+            />{/each}
         {/if}
         {#if verdict.near.length}
           <h2 class={sectionTitle}>品番が近い塗料</h2>
-          {#each verdict.near.slice(0, 10) as row (row)}<PaintRow {row} sub={sub(row)} />{/each}
+          {#each verdict.near.slice(0, 10) as row (row)}<PaintRow
+              {row}
+              look={lookOf(row)}
+              sub={sub(row)}
+            />{/each}
         {/if}
       </main>
     {:else if verdict}
       <main class={css({ flex: "1", px: "16px" })}>
         {#if verdict.partial.length}
           <h2 class={sectionTitle}>入力を含む所有塗料</h2>
-          {#each verdict.partial as row (row.id)}<PaintRow {row} sub={sub(row)} />{/each}
+          {#each verdict.partial as row (row.id)}<PaintRow
+              {row}
+              look={lookOf(row)}
+              sub={sub(row)}
+            />{/each}
         {/if}
         {#if verdict.candidates.length}
           <h2 class={sectionTitle}>候補 {verdict.candidates.length}種</h2>
           {#each verdict.candidates.slice(0, 20) as row (row)}<PaintRow
               {row}
+              look={lookOf(row)}
               sub={sub(row)}
             />{/each}
         {/if}
@@ -514,7 +533,11 @@
               <h2 class={t.std17}>{s.name}</h2>
               <span class={cx(t.mono16, css({ color: "sub" }))}>{tally(s.rows)}</span>
             </div>
-            {#each s.rows as row (row.id)}<PaintRow {row} current={row.id === currentId} />{/each}
+            {#each s.rows as row (row.id)}<PaintRow
+                {row}
+                look={lookOf(row)}
+                current={row.id === currentId}
+              />{/each}
           {/each}
         {:else}
           <!-- 絞り込みで残らなかったときは、判定が出るまでの間も画面を空白にしない(「持っていない」とは書かない) -->

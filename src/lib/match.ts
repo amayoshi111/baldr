@@ -7,6 +7,9 @@ export type Row = {
   name: string;
   quantity: number;
   memo?: string;
+  // 手で入力した色(#RRGGBB)と質感。空なら公開データとシリーズ・色名から決める(color.ts)
+  color?: string;
+  finish?: string;
 };
 
 // 表記ゆれを吸収する: 全角半角・大文字小文字・空白・ハイフン・中黒・ピリオド・ひらがなとカタカナ
@@ -19,10 +22,10 @@ export const normalize = (text: string) =>
     .replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
 
 // 表記ゆれは addPaint と同じく吸収する。色名は日本語と英語で違うことがあるので、品番があれば品番で比べる(品番の無い Games Workshop は色名)
-const key = (row: Row) =>
+export const key = (row: Row) =>
   [row.maker, normalize(row.series), normalize(row.code) || normalize(row.name)].join("\t");
 
-// 公開データ(1行は [メーカー, シリーズ, 品番, 色名])のうち、所有していないものを0本の行にする
+// 公開データ(1行は [メーカー, シリーズ, 品番, 色名, 色])のうち、所有していないものを0本の行にする
 export const unowned = (paints: Row[], catalog: string[][]): Row[] => {
   const owned = new Set(paints.map(key));
   return catalog
