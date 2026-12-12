@@ -10,7 +10,7 @@
 
   let { data, children }: LayoutProps = $props();
 
-  // 入力補完と照合に使う公開データ。1行は [メーカー, シリーズ, 品番, 色名]
+  // 入力補完と検索に使う公開データ。1行は [メーカー, シリーズ, 品番, 色名]
   let catalog = $state<string[][]>([]);
   onMount(async () => {
     const res = await fetch("/catalog.json").catch(() => null);
@@ -24,19 +24,24 @@
     | ({ q: string; unknown: false } & ReturnType<typeof match>);
   let verdict = $state<Verdict | null>(null);
   let checking = $state(false);
-  // 後から始めた照合や clear() の後に、遅れて届いた古い応答で判定を上書きしないための番号
+  // 後から始めた検索や clear() の後に、遅れて届いた古い応答で判定を上書きしないための番号
   let last = 0;
 
-  // 照合のたびに最新の所有塗料を取り直す。取れなければ「確認できない」とし、古い一覧では判定しない
+  // 検索のたびに最新の所有塗料を取り直す。取れなければ「確認できない」とし、古い一覧では判定しない
   const check = async (event?: Event, q = query.trim()) => {
-    event?.preventDefault();
+    if (event) {
+      event.preventDefault();
+      // 送信したら結果を先頭から見せる。タッチ端末ではキーボードも閉じる(PC は続けて打てるようフォーカスを残す)
+      scrollTo(0, 0);
+      if (matchMedia("(pointer: coarse)").matches) document.getElementById("q")?.blur();
+    }
     const seq = ++last;
     // 記号だけの入力は空文字になり、全件に一致してしまう
     if (!normalize(q)) return void ((verdict = null), (checking = false));
     checking = true;
     let next: Verdict;
     try {
-      // 公開データが無いと、日本語名で登録した塗料を英語の色名で照合したときに「持っていない」と誤る
+      // 公開データが無いと、日本語名で登録した塗料を英語の色名で検索したときに「持っていない」と誤る
       if (!catalog.length) {
         const c = await fetch("/catalog.json");
         if (!c.ok) throw new Error(String(c.status));
@@ -56,12 +61,16 @@
   $effect(() => {
     void data.paints;
     untrack(() => {
-      // 照合中は割り込まない(利用者が始めた照合の応答を捨てないため)
+      // 検索中は割り込まない(利用者が始めた検索の応答を捨てないため)
       if (verdict && !checking) check(undefined, verdict.q);
     });
   });
-  // 入力を変えたら判定を消し、入力しながらの絞り込みに戻す(進行中の照合の応答も捨てる)
+  // 入力を変えたら判定を消し、入力しながらの絞り込みに戻す(進行中の検索の応答も捨てる)
+  let head = $state<HTMLElement>();
   const edit = () => {
+    // 一覧を下へ送ったまま入力しても、絞り込んだ結果を先頭から見せる。
+    // モバイルはヘッダーも画面外へ送り、キーボードで狭くなった画面に行を出す(768px 以上はヘッダーが無く高さ 0)
+    scrollTo(0, head?.offsetHeight ?? 0);
     last++;
     verdict = null;
     checking = false;
@@ -94,7 +103,7 @@
         series.set(paint.series, [...(series.get(paint.series) ?? []), paint]),
       );
     }
-    // サーバーの並びは文字列順(XF-1, XF-10, XF-2)なので、照合結果と同じく品番の数字の大小で並べ直す
+    // サーバーの並びは文字列順(XF-1, XF-10, XF-2)なので、検索結果と同じく品番の数字の大小で並べ直す
     for (const series of makers.values()) {
       for (const rows of series.values()) {
         rows.sort((a, b) => a.code.localeCompare(b.code, "ja", { numeric: true }));
@@ -140,9 +149,9 @@
     document.getElementById(id)?.scrollIntoView();
   };
 
-  // 絞り込みで1件も残らなければ、入力が止まるのを待って照合する。
+  // 絞り込みで1件も残らなければ、入力が止まるのを待って検索する。
   // 手元の一覧だけで「持っていない」と見せず、最新の一覧で判定するため
-  // 日本語入力の変換中は照合しない(変換前のひらがなはカタカナの色名に一致せず、持っていても「持っていない」と出る)
+  // 日本語入力の変換中は検索しない(変換前のひらがなはカタカナの色名に一致せず、持っていても「持っていない」と出る)
   let composing = $state(false);
   $effect(() => {
     if (composing || verdict || checking || groups.length || !normalize(query)) return;
@@ -276,7 +285,7 @@
     </div>
   </nav>
 
-  <!-- 一覧と照合。モバイルで詳細を開いている間は隠す -->
+  <!-- 一覧と検索。モバイルで詳細を開いている間は隠す -->
   <div
     class={cx(
       css({
@@ -289,13 +298,18 @@
       onDetail && css({ hideBelow: "md" }),
     )}
   >
-    <header class={cx(heading, css({ hideFrom: "md", p: "16px" }))}>
+    <header
+      bind:this={head}
+      class={css({ hideFrom: "md", display: "flex", alignItems: "center", gap: "16px", p: "16px" })}
+    >
       <span class={t.mono17}>baldr</span>
-      <span class={t.mono16}>{tally(data.paints)}</span>
+      <span class={cx(t.mono16, css({ flex: "1" }))}>{tally(data.paints)}</span>
+      <!-- 検索欄の隣には置かない(入力欄の右は検索の送信ボタンの位置で、押し間違える) -->
+      <a href="/register" class={cx(t.oln16, pill)}>塗料を登録</a>
     </header>
 
-    <!-- モバイル: 現在地のシリーズを上端に固定する。押すと目次が開く -->
-    {#if !verdict && current}
+    <!-- モバイル: 現在地のシリーズを上端に固定する。押すと目次が開く。入力中は出さず、その高さを行に使う -->
+    {#if !verdict && !query && current}
       <button
         type="button"
         aria-haspopup="dialog"
@@ -372,7 +386,7 @@
             onclick={() => check()}
             disabled={checking}
           >
-            もう一度照合する
+            もう一度検索する
           </button>
         </section>
       {:else if verdict && verdict.hits.length > 0}
@@ -448,6 +462,10 @@
       </main>
     {:else if verdict}
       <main class={css({ flex: "1", px: "16px" })}>
+        {#if verdict.partial.length}
+          <h2 class={sectionTitle}>入力を含む所有塗料</h2>
+          {#each verdict.partial as row (row.id)}<PaintRow {row} sub={sub(row)} />{/each}
+        {/if}
         {#if verdict.candidates.length}
           <h2 class={sectionTitle}>候補 {verdict.candidates.length}種</h2>
           {#each verdict.candidates.slice(0, 20) as row (row)}<PaintRow
@@ -493,12 +511,14 @@
             {#each s.rows as row (row.id)}<PaintRow {row} current={row.id === currentId} />{/each}
           {/each}
         {:else}
-          <!-- 絞り込みで残らなかったときは何も出さない(すぐ後に照合の判定が出る) -->
-          {#if !normalize(query)}
-            <p class={cx(t.std16, css({ py: "24px" }))}>
+          <!-- 絞り込みで残らなかったときは、判定が出るまでの間も画面を空白にしない(「持っていない」とは書かない) -->
+          <p class={cx(t.std16, css({ py: "24px" }))}>
+            {#if normalize(query)}
+              {checking ? "検索中…" : "入力を確定すると検索します"}
+            {:else}
               {maker ? `${maker}の塗料は登録されていません。` : "まだ塗料が登録されていません。"}
-            </p>
-          {/if}
+            {/if}
+          </p>
         {/each}
       </main>
     {/if}
@@ -554,23 +574,7 @@
       {/if}
       <form role="search" onsubmit={check} class={css({ display: "flex", gap: "8px" })}>
         <div class={css({ flex: "1", minW: "0", display: "flex" })}>
-          <label
-            for="q"
-            class={cx(t.oln16, solid, center, css({ gap: "8px", px: "12px", roundedLeft: "8px" }))}
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.5"
-              aria-hidden="true"
-            >
-              <circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5 21 21"></path>
-            </svg>
-            照合
-          </label>
+          <label for="q" class={css({ srOnly: true })}>品番か色名で検索</label>
           <input
             id="q"
             name="q"
@@ -590,7 +594,7 @@
               px: "12px",
               fontSize: "17px",
               border: "2px solid token(colors.ink)",
-              borderLeftWidth: "0",
+              roundedLeft: "8px",
               roundedRight: query ? "0" : "8px",
             })}
           />
@@ -625,15 +629,28 @@
             </button>
           {/if}
         </div>
-        <a
-          href="/register"
+        <button
+          type="submit"
           class={cx(
             t.oln16,
             solid,
             center,
-            css({ hideFrom: "md", w: "64px", h: "56px", rounded: "8px" }),
-          )}>登録</a
+            css({ gap: "8px", h: "56px", px: "12px", rounded: "8px", cursor: "pointer" }),
+          )}
         >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            aria-hidden="true"
+          >
+            <circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5 21 21"></path>
+          </svg>
+          検索
+        </button>
       </form>
     </footer>
   </div>
