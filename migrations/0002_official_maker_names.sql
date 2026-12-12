@@ -1,5 +1,8 @@
--- メーカー名を各社が名乗る社名に改める(画面の選択肢 MAKERS と同じ値)
-UPDATE paints SET maker = 'Vallejo' WHERE maker = 'ファレホ';
-UPDATE paints SET maker = 'Games Workshop' WHERE maker = 'シタデル';
-UPDATE paints SET maker = 'ターナー色彩' WHERE maker = 'ターナー';
-UPDATE paints SET maker = 'ホルベイン画材' WHERE maker = 'ホルベイン';
+UPDATE paints
+SET maker = CASE maker
+  WHEN 'ファレホ' THEN 'Vallejo'
+  WHEN 'シタデル' THEN 'Games Workshop'
+  WHEN 'ターナー' THEN 'ターナー色彩'
+  WHEN 'ホルベイン' THEN 'ホルベイン画材'
+END
+WHERE maker IN ('ファレホ', 'シタデル', 'ターナー', 'ホルベイン');
