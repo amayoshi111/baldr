@@ -465,36 +465,23 @@
       <main class={css({ flex: "1", px: "16px" })}>
         {#if verdict.sameCode.length}
           <h2 class={sectionTitle}>同じ品番の別シリーズ</h2>
-          {#each verdict.sameCode as row (row)}<PaintRow
-              {row}
-              color={colorOf(row)}
-              sub={sub(row)}
-            />{/each}
+          {#each verdict.sameCode as row (row)}<PaintRow {row} sub={sub(row)} />{/each}
         {/if}
         {#if verdict.near.length}
           <h2 class={sectionTitle}>品番が近い塗料</h2>
-          {#each verdict.near.slice(0, 10) as row (row)}<PaintRow
-              {row}
-              color={colorOf(row)}
-              sub={sub(row)}
-            />{/each}
+          {#each verdict.near.slice(0, 10) as row (row)}<PaintRow {row} sub={sub(row)} />{/each}
         {/if}
       </main>
     {:else if verdict}
       <main class={css({ flex: "1", px: "16px" })}>
         {#if verdict.partial.length}
           <h2 class={sectionTitle}>入力を含む所有塗料</h2>
-          {#each verdict.partial as row (row.id)}<PaintRow
-              {row}
-              color={colorOf(row)}
-              sub={sub(row)}
-            />{/each}
+          {#each verdict.partial as row (row.id)}<PaintRow {row} sub={sub(row)} />{/each}
         {/if}
         {#if verdict.candidates.length}
           <h2 class={sectionTitle}>候補 {verdict.candidates.length}種</h2>
           {#each verdict.candidates.slice(0, 20) as row (row)}<PaintRow
               {row}
-              color={colorOf(row)}
               sub={sub(row)}
             />{/each}
         {/if}
@@ -533,11 +520,7 @@
               <h2 class={t.std17}>{s.name}</h2>
               <span class={cx(t.mono16, css({ color: "sub" }))}>{tally(s.rows)}</span>
             </div>
-            {#each s.rows as row (row.id)}<PaintRow
-                {row}
-                color={colorOf(row)}
-                current={row.id === currentId}
-              />{/each}
+            {#each s.rows as row (row.id)}<PaintRow {row} current={row.id === currentId} />{/each}
           {/each}
         {:else}
           <!-- 絞り込みで残らなかったときは、判定が出るまでの間も画面を空白にしない(「持っていない」とは書かない) -->
