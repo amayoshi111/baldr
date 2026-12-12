@@ -1,4 +1,4 @@
-// bun run preview: ビルド結果を Workers のローカル実行環境(wrangler dev)で動かす。
+// bun run preview: ビルド結果を Workers のローカル実行環境(vp preview)で動かす。
 // ローカルには Cloudflare Access が無いので、手前でその代役をする: 鍵を作って公開し、要求に署名付きトークンを付けて渡す。
 // アプリ側に「検証を外す」設定を持たせないためで、本番と同じ検証がそのまま動く
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
@@ -11,8 +11,9 @@ const worker = `http://${host}:${port + 1}`;
 const { publicKey, privateKey } = await generateKeyPair("RS256");
 const certs = { keys: [{ ...(await exportJWK(publicKey)), kid: "preview" }] };
 
-const args = `--ip ${host} --port ${port + 1} --var TEAM_DOMAIN:${origin} --var POLICY_AUD:preview`;
-Bun.spawn(["bunx", "wrangler", "dev", ...args.split(" ")], {
+// シークレットの値は環境変数で渡す(cloudflare.config.ts で宣言した名前だけが Worker に届く)
+Bun.spawn(["bunx", "vp", "preview", "--host", host, "--port", String(port + 1), "--strictPort"], {
+  env: { ...process.env, TEAM_DOMAIN: origin, POLICY_AUD: "preview" },
   stdio: ["inherit", "inherit", "inherit"],
   onExit: () => process.exit(1),
 });

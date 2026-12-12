@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 現状
 
 一覧・照合・詳細・登録の画面と、認証、GitHub Actions からのデプロイまで。画像アップロード(写真)は未実装。
-リモートの D1(`baldr`)は作成済みで、`wrangler.jsonc` の `database_id` が指す。
+リモートの D1(`baldr`)は作成済みで、`cloudflare.config.ts` の `id` が指す。
 
 ## コマンド
 
@@ -17,17 +17,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `bun run test` — テストを1回実行(Vite+ 同梱の Vitest)。単一ファイルは `bun run test src/lib/foo.spec.ts`、テスト名で絞るなら `bun run test -t "名前"`
 - `bun run build` — 本番ビルド
 - `bun run preview` — ビルド結果を Workers のローカル実行環境で動かす(`http://127.0.0.1:4173`。Access の代役つき。下の「認証とデプロイ」参照)
-- `bun run gen` — `wrangler.jsonc` から型定義 `worker-configuration.d.ts` を生成(`check` が毎回実行する。`build` は型を検査しないので実行しない)
-- `bun run db:migrate` — `migrations/` をローカルの D1(`.wrangler/state`)に適用。`bun run dev` の前に一度実行する
+- `bun run db:migrate` — `migrations/` をローカルの D1(`.cloudflare/state`)に適用。`bun run dev` の前に一度実行する
 - リモートの D1 へのマイグレーションは、main へのマージ時に GitHub Actions が適用する(手元からは流さない)
 - `bun run db:seed` — ローカルの D1 を見本データ(`scripts/seed.sql`)に置き換える。**ローカルで登録した塗料は全件消える。** `db:migrate` の後に実行する。
-  中身を見るときは `bunx wrangler d1 execute baldr --local --command "SELECT * FROM paints"`
+  `cf d1 query` は `--local` に対応していないので、`scripts/seed.ts` が wrangler に D1 だけの設定を渡して流す
 - `bun run gen:catalog` — 入力補完用の塗料一覧 `static/catalog.json` を公開データセットから再生成(生成物はコミットする)
 
 `bun test` は Bun 組み込みのテストランナーが起動してしまうので使わない(Vitest は `bun run test`)。
 
-`worker-configuration.d.ts` はコミットしない(`check` が毎回生成する)。
-`wrangler.jsonc` に `main` は書かない。Worker の入口はアダプターがビルド時に設定する(書くとエラーになる)。
+Worker の設定は `cloudflare.config.ts`(`@sveltejs/adapter-cloudflare` 10 から。`wrangler.jsonc` は読まれない)。コマンドは Cloudflare の CLI `cf` を使う。
+型定義 `.cloudflare/types/index.d.ts` は `svelte-kit sync`(`check` が毎回実行する)が `cloudflare.config.ts` から生成する。コミットしない。
+`cloudflare.config.ts` に `entrypoint` は書かない。Worker の入口はアダプターがビルド時に設定する(書くとエラーになる)。
+`wrangler` は、テストの `getPlatformProxy` と `scripts/seed.ts` が使うので依存に残している。
 https://svelte.dev/docs/kit/adapter-cloudflare
 
 ## SvelteKit v3 の注意
@@ -98,7 +99,7 @@ D1 に Worker からバインディングで接続する。
 - スキーマ変更は D1 のマイグレーションファイルとしてコミットする(ダッシュボードで直接変更しない)
 - 所有塗料は全件を1回のクエリで返し、絞り込みはブラウザ側で行う(数百件の想定。部分一致検索はインデックスが効かないため)
 - 同じ塗料(メーカー・シリーズ・品番・色名が一致)の再登録は、行を増やさず本数を加算する
-- D1 を使う関数は `D1Database` を引数で受け取る。テストは `getPlatformProxy({ persist: false })` の D1 にマイグレーションを流して実行する
+- D1 を使う関数は `D1Database` を引数で受け取る。テストは `getPlatformProxy`(保存なし。D1 だけを書いた設定を渡す)の D1 にマイグレーションを流して実行する
 
 出典:
 - https://developers.cloudflare.com/workers/platform/limits/
@@ -134,7 +135,8 @@ Worker の手前で Cloudflare Access がログインを求め、Worker 側で�
 Access の設定が外れたり誤ったりしても、検証できない要求は 403 で止まる。
 
 - 検証に使う `TEAM_DOMAIN`(`https://<チーム名>.cloudflareaccess.com`。末尾にスラッシュを付けない)と `POLICY_AUD`(Access のアプリケーションの AUD タグ)は Worker のシークレット。
-  未設定なら全要求を拒否する。設定は `bunx wrangler secret put TEAM_DOMAIN` と `bunx wrangler secret put POLICY_AUD`(デプロイでは消えない)。
+  未設定なら全要求を拒否する。設定は `bunx wrangler secret put TEAM_DOMAIN --name baldr` と `bunx wrangler secret put POLICY_AUD --name baldr`(デプロイでは消えない)。
+  どちらも `cloudflare.config.ts` に `bindings.secret()` で宣言してあり、本番に無ければデプロイが失敗する。
   値はダッシュボードの Worker の「Access」タブにある(AUD タグと、JWKS の URL から `/cdn-cgi/access/certs` を除いた部分)。
   ダッシュボードから入れるときは、タイプを「シークレット」にする(「テキスト」の変数は、設定ファイルに無ければ次のデプロイで消える)
 - Access は Worker 単位で「All traffic」に掛ける。ホスト名やパスを指定した形で作ると、`__data.json` やフォームの送信先が対象から漏れる。
@@ -147,15 +149,15 @@ Access の設定が外れたり誤ったりしても、検証できない要求�
   代役は誰にでもトークンを付けるので、待ち受けは手元の端末(127.0.0.1)に限っている
 
 デプロイは `.github/workflows/deploy.yml`。main への push で、lint・型検査・テスト・ビルド、マイグレーションの適用、デプロイ、「ログインなしでは `/api/paints` を読めない」ことの確認までを1つのジョブで行う。
-手元からは `wrangler deploy` しない(wrangler はビルドし直さないので、前回のビルド結果がそのまま出る)。
+デプロイは `cf deploy --prebuilt` で、直前の `bun run build` の出力(`.cloudflare/output`)をそのまま出す。手元からはデプロイしない。
 
 - `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` は GitHub の Environment `production` のシークレット。この Environment は main からの実行だけが使える。リポジトリのシークレットには置かない
 - トークンはアカウント所有の API トークンで、ポリシーは2つだけにする: 「指定された Workers」で `baldr` を選んだ Workers の Editor と、アカウント全体の D1 の Edit(D1 はデータベース単位に絞れない)。
   IP アドレスの制限は掛けない(GitHub の実行環境の IP は他の利用者と共用で、毎週変わる)
 - Editor は Worker を作成・削除できない。Worker を作り直すときは、先にダッシュボードで同じ名前の Worker を作り、Access を掛け直してからデプロイする
 - マイグレーションは、適用済みのファイルを書き換えず、新しい番号のファイルを足す。デプロイより先に適用されるので、古いコードが動かなくなる変更(列の削除など)は2回のマージに分ける
-- D1 を過去の状態に戻すときは Time Travel を使う(無料プランは過去7日まで)。`bunx wrangler d1 time-travel info baldr` で現在の位置を控えてから、`bunx wrangler d1 time-travel restore baldr --timestamp=<時刻>`。データベースをその場で上書きする
-- 公開を止めるときは、`wrangler.jsonc` の `workers_dev` を false にしてマージする(ダッシュボードで止めても、次のデプロイで設定ファイルの値に戻る)
+- D1 を過去の状態に戻すときは Time Travel を使う(無料プランは過去7日まで)。`bunx cf d1 time-travel get-bookmark <D1 の id>` で現在の位置を控えてから、`bunx cf d1 time-travel restore <D1 の id> --timestamp=<時刻>`。データベースをその場で上書きする
+- 公開を止めるときは、`cloudflare.config.ts` の `workersDev` を false にしてマージする(ダッシュボードで止めても、次のデプロイで設定ファイルの値に戻る)
 
 出典:
 - https://developers.cloudflare.com/workers/configuration/cloudflare-access/
