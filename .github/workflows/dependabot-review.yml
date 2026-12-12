@@ -1,0 +1,136 @@
+# Dependabot が作成した PR を Claude がレビューし、結果をPRにコメントする。
+# 自動マージは行わない。マージ判断は人間が行う。
+#
+# 前提: Dependabot secret に CLAUDE_CODE_OAUTH_TOKEN の登録が必要。
+#   Settings → Secrets and variables → Dependabot → New repository secret
+#   Dependabot 起因のワークフローは Actions secrets を参照できないため、
+#   既に Actions secret として登録済みでも別途登録が要る。
+#
+# トリガーに synchronize を含めないのは、`@dependabot rebase` や base 更新時の
+# 自動 rebase で同じレビューが繰り返し走るのを避けるため。
+# 代償として、未マージPRが新バージョンに force-push された場合は自動レビューされない。
+# 必要なら Actions 画面の Re-run jobs で再実行する（再実行時も github.actor は dependabot[bot] のまま）。
+name: Dependabot Review
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  review:
+    # Dependabot が作成した PR のみを対象にする
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+      actions: read
+      # gh pr checks は check runs（checks）と commit statuses（statuses）の両方を参照する。
+      # ジョブで permissions を指定すると未指定の権限は none になるため明示する
+      checks: read
+      statuses: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      # Claude が bun install / bun audit / bun pm untrusted を実行できるよう、Bun を用意する。
+      # 依存のインストールはこのステップでは行わない（PR head の prepare などの
+      # スクリプトを実行させないため。必要なら Claude が --ignore-scripts 付きで実行する）。
+      # ここで入るのは package.json の packageManager (bun@x.y.z) の版だが、後続の
+      # claude-code-action も内部で Bun を同じ場所に入れる。アクションが固定する版と
+      # 違う場合は、アクション側の版が使われる。
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
+      # Dependabot はコミットメッセージ末尾に updated-dependencies ブロックを埋め込む。
+      # ここから update-type を取り出す（グループ更新では複数エントリになる）。
+      - name: Resolve Dependabot update type
+        id: metadata
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          messages="$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/commits" --paginate --jq '.[].commit.message')"
+          types="$(printf '%s\n' "$messages" \
+            | grep -oE 'update-type: version-update:semver-(patch|minor|major)' \
+            | sed 's/.*semver-//' | sort -u || true)"
+
+          if [ -z "$types" ]; then
+            resolved="unknown"
+          elif printf '%s\n' "$types" | grep -qx 'major'; then
+            resolved="major"
+          elif printf '%s\n' "$types" | grep -qx 'minor'; then
+            resolved="minor"
+          else
+            resolved="patch"
+          fi
+
+          echo "検出された update-type: ${types:-(なし)} → 集約結果: ${resolved}"
+          echo "update-type=${resolved}" >> "$GITHUB_OUTPUT"
+
+      - name: Run Claude Code review
+        id: claude
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          # agent モードでは checkHumanActor が github.actor を検査し、allowed_bots 既定値 "" だと
+          # Dependabot 起因の run が「Workflow initiated by non-human actor」で失敗するため許可する。
+          allowed_bots: "dependabot[bot]"
+          additional_permissions: |
+            actions: read
+          # --setting-sources user: PR head の .claude/settings.json（フック等）を読み込ませず、
+          # PR head のコードを実行させないため
+          claude_args: >-
+            --setting-sources user
+            --allowed-tools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh pr comment:*),Bash(gh api:*),Bash(gh search:*),Bash(gh issue list:*),Bash(gh release view:*),Bash(bun install --frozen-lockfile --ignore-scripts),Bash(bun audit),Bash(bun pm untrusted),Bash(cat:*),Bash(grep:*),Write(//tmp/dependabot-review.md),Edit(//tmp/dependabot-review.md),WebSearch,WebFetch"
+          prompt: |
+            あなたはこのリポジトリの依存関係更新レビュー担当です。
+            対象PR: ${{ github.repository }}#${{ github.event.pull_request.number }}
+            タイトル: ${{ github.event.pull_request.title }}
+            Dependabot が報告した更新種別: ${{ steps.metadata.outputs.update-type }}
+
+            以下を必ず実行すること。
+
+            1. `.github/DEPENDABOT_REVIEW_TEMPLATE.md` を読み、確認する観点と出力形式を把握する。
+            2. `CLAUDE.md` を読み、依存関係に関する注意事項を確認する。
+            3. `gh pr diff` で `package.json` / `bun.lock` の差分を確認し、影響範囲を特定する。
+            4. CI の結果を確認し、観点表の CI 行と判定に反映する。
+               確認には `gh pr checks ${{ github.event.pull_request.number }}` を使う。
+               ビルドやテストはこのジョブでは実行せず、CI の結果を根拠とする（PR head のコードを実行させないため）。
+            5. 更新対象ライブラリのリリースノート / CHANGELOG を WebFetch / WebSearch で確認し、
+               破壊的変更・非推奨化・挙動変更の有無を調べる。
+            6. **上流リポジトリの直近のIssue・不具合報告を調査する**。
+               `gh search issues` や WebSearch を使い、当該バージョンに対する不具合報告、
+               リリース直後の revert / 追従リリースの有無を確認する。
+               確認したクエリと結果（該当なしを含む）は調査ログに記載する。
+            7. セキュリティ観点を確認する。CVE/GHSA 修正の有無、bun.lock で新規に入る推移依存、
+               postinstall スクリプトの追加などサプライチェーン上のリスク。
+               可能なら `bun install --frozen-lockfile --ignore-scripts` の後
+               `bun audit` と `bun pm untrusted` を実行する。
+               `bun pm untrusted` は、install スクリプトの実行がブロックされた依存の一覧を出す
+               （スクリプトは実行しない）。この PR で bun.lock に新しく入ったパッケージが
+               一覧にあれば、install スクリプトの追加として報告する。
+            8. 調査結果を `.github/DEPENDABOT_REVIEW_TEMPLATE.md` の形式どおりにまとめ、
+               レビュー本文を Write で `/tmp/dependabot-review.md` に書き出す。
+               書き出した本文を記述ルールと照合し、違反があれば Edit で直してから、
+               `gh pr comment ${{ github.event.pull_request.number }} --body-file /tmp/dependabot-review.md` でPRに投稿する。
+
+            マージ可否を判断するのは人間であり、あなたはその判断材料を提供する。
+            読み手がコメント冒頭の数行で判断できるよう、判定を先頭に書き、調査の過程は調査ログに留める。
+            事実で書くこと。確認できなかったことを「問題なし」と書かない。
+            推測で埋めず、未確認は「未確認（理由）」と明記する。
