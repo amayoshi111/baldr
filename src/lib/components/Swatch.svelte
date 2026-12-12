@@ -10,23 +10,24 @@
   const box = css({ flex: "none", border: "1px solid currentColor" });
   const small = css({ w: "48px", h: "16px" });
   const wide = css({ w: "full", h: "64px" });
-  // 色は実行時に決まるので、CSS 変数(--c)で渡す。質感は各社の色見本にならって濃淡で描き分け、文字でも添える
+  // 色は実行時に決まるので、CSS 変数(--c)で渡す。質感は各社の色見本にならって濃淡で描き分け、文字でも添える。
+  // 濃淡の中にも、元の色のままの幅を残す(色を見比べられるように)
   const fill = {
     solid: css({ background: "var(--c)" }),
     none: css({ background: "var(--c)" }),
     // 斜めの光沢
     metallic: css({
       background:
-        "linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c), white 65%) 45%, var(--c) 55%, color-mix(in srgb, var(--c), black 25%))",
+        "linear-gradient(135deg, var(--c) 35%, color-mix(in srgb, var(--c), white 60%) 50%, var(--c) 65%, color-mix(in srgb, var(--c), black 20%))",
     }),
     // 白へ抜ける
     clear: css({
-      background: "linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c), white 85%))",
+      background: "linear-gradient(90deg, var(--c) 40%, color-mix(in srgb, var(--c), white 85%))",
     }),
     // たまった所は濃く、薄い所は下地が透ける
     stain: css({
       background:
-        "linear-gradient(90deg, color-mix(in srgb, var(--c), black 35%), var(--c) 50%, color-mix(in srgb, var(--c), white 60%))",
+        "linear-gradient(90deg, color-mix(in srgb, var(--c), black 30%), var(--c) 35% 65%, color-mix(in srgb, var(--c), white 60%))",
     }),
   };
 </script>
