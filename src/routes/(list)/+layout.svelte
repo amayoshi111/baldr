@@ -66,9 +66,11 @@
     });
   });
   // 入力を変えたら判定を消し、入力しながらの絞り込みに戻す(進行中の検索の応答も捨てる)
+  let head = $state<HTMLElement>();
   const edit = () => {
-    // 一覧を下へ送ったまま入力しても、絞り込んだ結果を先頭から見せる
-    scrollTo(0, 0);
+    // 一覧を下へ送ったまま入力しても、絞り込んだ結果を先頭から見せる。
+    // モバイルはヘッダーも画面外へ送り、キーボードで狭くなった画面に行を出す(768px 以上はヘッダーが無く高さ 0)
+    scrollTo(0, head?.offsetHeight ?? 0);
     last++;
     verdict = null;
     checking = false;
@@ -297,6 +299,7 @@
     )}
   >
     <header
+      bind:this={head}
       class={css({ hideFrom: "md", display: "flex", alignItems: "center", gap: "16px", p: "16px" })}
     >
       <span class={t.mono17}>baldr</span>
@@ -305,8 +308,8 @@
       <a href="/register" class={cx(t.oln16, pill)}>塗料を登録</a>
     </header>
 
-    <!-- モバイル: 現在地のシリーズを上端に固定する。押すと目次が開く -->
-    {#if !verdict && current}
+    <!-- モバイル: 現在地のシリーズを上端に固定する。押すと目次が開く。入力中は出さず、その高さを行に使う -->
+    {#if !verdict && !query && current}
       <button
         type="button"
         aria-haspopup="dialog"
