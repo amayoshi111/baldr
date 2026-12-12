@@ -173,9 +173,8 @@
       <p class={cx(t.std16, css({ whiteSpace: "pre-wrap" }))}>{paint.memo || "なし"}</p>
     </section>
     <dl class={css({ display: "flex", flexDirection: "column", gap: "4px" })}>
-      <dt class={t.std17}>購入日</dt>
+      <dt class={t.std17}>登録日</dt>
       <dd class={t.mono16}>{new Date(paint.purchased_at).toLocaleDateString("sv-SE")}</dd>
-      <dd class={cx(t.dns16, css({ color: "sub" }))}>登録した日を自動で保存</dd>
     </dl>
     <div
       class={css({
