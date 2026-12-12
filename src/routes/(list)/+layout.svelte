@@ -3,7 +3,7 @@
   import { afterNavigate, beforeNavigate } from "$app/navigation";
   import { page } from "$app/state";
   import PaintRow from "#lib/components/PaintRow.svelte";
-  import { match, normalize, registerHref, type Row } from "#lib/match.ts";
+  import { match, narrow, normalize, registerHref, type Row } from "#lib/match.ts";
   import { center, hatch, heading, MAKERS, pill, solid, t } from "#lib/ui.ts";
   import { css, cx } from "#styled-system/css";
   import type { LayoutProps } from "./$types";
@@ -60,11 +60,15 @@
       if (verdict && !checking) check(undefined, verdict.q);
     });
   });
-  const clear = () => {
+  // 入力を変えたら判定を消し、入力しながらの絞り込みに戻す(進行中の照合の応答も捨てる)
+  const edit = () => {
     last++;
-    query = "";
     verdict = null;
     checking = false;
+  };
+  const clear = () => {
+    query = "";
+    edit();
   };
 
   const sum = (rows: Row[]) => rows.reduce((total, row) => total + row.quantity, 0);
@@ -82,7 +86,7 @@
   // メーカー → シリーズの順にまとめる(サーバーが同じ順に並べて返す)
   const groups = $derived.by(() => {
     const makers = new Map<string, Map<string, Row[]>>();
-    for (const paint of data.paints) {
+    for (const paint of narrow(query, data.paints, catalog)) {
       if (maker && paint.maker !== maker) continue;
       const series = makers.get(paint.maker) ?? new Map<string, Row[]>();
       makers.set(
@@ -97,6 +101,14 @@
       }
     }
     return makers;
+  });
+
+  // 絞り込みで1件も残らなければ、入力が止まるのを待って照合する。
+  // 手元の一覧だけで「持っていない」と見せず、最新の一覧で判定するため
+  $effect(() => {
+    if (verdict || checking || groups.size || !normalize(query)) return;
+    const timer = setTimeout(() => check(), 400);
+    return () => clearTimeout(timer);
   });
 
   const onDetail = $derived(page.route.id?.endsWith("[id]") ?? false);
@@ -351,9 +363,12 @@
             {#each rows as row (row.id)}<PaintRow {row} current={row.id === currentId} />{/each}
           {/each}
         {:else}
-          <p class={cx(t.std16, css({ py: "24px" }))}>
-            {maker ? `${maker}の塗料は登録されていません。` : "まだ塗料が登録されていません。"}
-          </p>
+          <!-- 絞り込みで残らなかったときは何も出さない(すぐ後に照合の判定が出る) -->
+          {#if !normalize(query)}
+            <p class={cx(t.std16, css({ py: "24px" }))}>
+              {maker ? `${maker}の塗料は登録されていません。` : "まだ塗料が登録されていません。"}
+            </p>
+          {/if}
         {/each}
       </main>
     {/if}
@@ -435,6 +450,7 @@
             placeholder="品番か色名"
             autocomplete="off"
             bind:value={query}
+            oninput={edit}
             class={css({
               flex: "1",
               minW: "0",

@@ -61,15 +61,32 @@ export const suggest = <T extends { code?: string; text: string }>(
     .map(({ option }) => option);
 };
 
-export const match = (query: string, paints: Row[], catalog: string[][]) => {
-  const q = normalize(query);
-  const master = unowned(paints, catalog);
-  // 日本語名で登録した塗料も英語の色名で見つけられるよう、公開データの色名から品番を引く
-  const nameCodes = new Set(
+// 日本語名で登録した塗料も英語の色名で見つけられるよう、公開データの色名から品番を引く
+const codesByName = (q: string, catalog: string[][]) =>
+  new Set(
     catalog
       .filter(([, , code, name]) => normalize(code) && normalize(name).includes(q))
       .map(([maker, , code]) => `${maker}\t${normalize(code)}`),
   );
+
+// 入力しながらの絞り込み: 品番か色名に入力を含む所有塗料。
+// match の hits を必ず含む(ここで1件も残らなければ、手元の一覧では「持っていない」)
+export const narrow = <T extends Row>(query: string, paints: T[], catalog: string[][]): T[] => {
+  const q = normalize(query);
+  if (!q) return paints;
+  const nameCodes = codesByName(q, catalog);
+  return paints.filter(
+    (p) =>
+      normalize(p.code).includes(q) ||
+      normalize(p.name).includes(q) ||
+      nameCodes.has(`${p.maker}\t${normalize(p.code)}`),
+  );
+};
+
+export const match = (query: string, paints: Row[], catalog: string[][]) => {
+  const q = normalize(query);
+  const master = unowned(paints, catalog);
+  const nameCodes = codesByName(q, catalog);
   const hits = paints.filter(
     (p) =>
       normalize(p.code) === q ||
