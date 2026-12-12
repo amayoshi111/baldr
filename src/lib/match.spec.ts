@@ -99,6 +99,12 @@ test("色名で検索: 持っていない", () => {
   expect(result.candidates.map((r) => r.code)).toEqual(["XF-7"]);
 });
 
+test("品番の一部で検索: 持っていないが、入力を含む所有塗料を返す", () => {
+  const result = match("16", paints, catalog);
+  expect(result.hits).toEqual([]);
+  expect(result.partial.map((p) => p.code)).toEqual(["XF-16"]);
+});
+
 test("入力しながらの絞り込みは、品番と色名の部分一致で所有塗料を残す", () => {
   expect(narrow("", paints, catalog)).toEqual(paints);
   expect(narrow("xf1", paints, catalog).map((p) => p.code)).toEqual(["XF-1", "XF-16"]);
