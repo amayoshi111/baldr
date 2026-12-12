@@ -100,13 +100,50 @@
         rows.sort((a, b) => a.code.localeCompare(b.code, "ja", { numeric: true }));
       }
     }
-    return makers;
+    // シリーズの見出しの id は、目次から移動する先
+    return [...makers].map(([name, series], m) => ({
+      name,
+      rows: [...series.values()].flat(),
+      series: [...series].map(([seriesName, rows], s) => ({
+        id: `s${m}-${s}`,
+        name: seriesName || "シリーズ未設定",
+        rows,
+      })),
+    }));
   });
+
+  // 目次の現在地: 画面の上端にあるシリーズ
+  let here = $state("");
+  // 目次で選んだ直後は、位置から決め直さない(末尾のシリーズは上端まで届かず、手前のシリーズに戻ってしまう)
+  let jumped = false;
+  const locate = () => {
+    if (jumped) return void (jumped = false);
+    const heads = [...document.querySelectorAll("[data-series]")];
+    // 96px は、上端に固定した帯(モバイル 56px、デスクトップ 90px)のすぐ下
+    here = (heads.findLast((el) => el.getBoundingClientRect().top <= 96) ?? heads[0])?.id ?? "";
+  };
+  $effect(() => {
+    void groups;
+    void verdict;
+    locate();
+  });
+  const current = $derived(
+    groups
+      .flatMap((g) => g.series.map((s) => ({ ...s, maker: g.name })))
+      .find((s) => s.id === here),
+  );
+  let toc = $state<HTMLDialogElement>();
+  const jump = (id: string) => {
+    toc?.close();
+    here = id;
+    jumped = true;
+    document.getElementById(id)?.scrollIntoView();
+  };
 
   // 絞り込みで1件も残らなければ、入力が止まるのを待って照合する。
   // 手元の一覧だけで「持っていない」と見せず、最新の一覧で判定するため
   $effect(() => {
-    if (verdict || checking || groups.size || !normalize(query)) return;
+    if (verdict || checking || groups.length || !normalize(query)) return;
     const timer = setTimeout(() => check(), 400);
     return () => clearTimeout(timer);
   });
@@ -142,6 +179,7 @@
 </script>
 
 <svelte:head><title>baldr</title></svelte:head>
+<svelte:window onscroll={locate} />
 
 <div
   class={css({
@@ -158,6 +196,10 @@
       hideBelow: "md",
       position: "sticky",
       top: "0",
+      // シリーズが並ぶと画面より背が高くなるので、メニューの中で送れるようにする(中身は縮めない)
+      maxH: "100dvh",
+      overflowY: "auto",
+      "& > *": { flexShrink: "0" },
       p: "32px 16px",
       display: "flex",
       flexDirection: "column",
@@ -199,6 +241,34 @@
           <span>{name ?? "すべて"}</span>
           <span class={t.mono16}>{countOf(name)}</span>
         </button>
+        <!-- 選んだメーカーの下にシリーズを並べ、押すとその見出しへ移動する -->
+        {#if name && maker === name}
+          {#each groups[0]?.series ?? [] as s (s.name)}
+            <button
+              type="button"
+              aria-current={s.id === here ? "true" : undefined}
+              onclick={() => jump(s.id)}
+              class={cx(
+                t.dns16,
+                css({
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  minH: "44px",
+                  mx: "-8px",
+                  pl: "24px",
+                  pr: "8px",
+                  textAlign: "left",
+                  cursor: "pointer",
+                  "&[aria-current=true]": { bg: "#F2F2F2", fontWeight: "700" },
+                }),
+              )}
+            >
+              <span>{s.name}</span>
+              <span class={t.mono16}>{s.rows.length}</span>
+            </button>
+          {/each}
+        {/if}
       {/each}
     </div>
   </nav>
@@ -220,6 +290,54 @@
       <span class={t.mono17}>baldr</span>
       <span class={t.mono16}>{tally(data.paints)}</span>
     </header>
+
+    <!-- モバイル: 現在地のシリーズを上端に固定する。押すと目次が開く -->
+    {#if !verdict && current}
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onclick={() => toc?.showModal()}
+        class={css({
+          hideFrom: "md",
+          position: "sticky",
+          top: "0",
+          display: "flex",
+          alignItems: "center",
+          gap: "8px",
+          minH: "56px",
+          px: "16px",
+          bg: "ink",
+          color: "paper",
+          textAlign: "left",
+          cursor: "pointer",
+        })}
+      >
+        <span
+          class={cx(
+            t.dns17,
+            css({
+              flex: "1",
+              minW: "0",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }),
+          )}>{current.maker}・{current.name}</span
+        >
+        <span class={cx(t.mono16, css({ flex: "none", color: "subOnInk" }))}
+          >{tally(current.rows)}</span
+        >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          aria-hidden="true"><path d="M5 9l7 7 7-7"></path></svg
+        >
+      </button>
+    {/if}
 
     <!-- 差し込まれた要素は読み上げられないことがあるため、常にある要素を読み上げ対象にする -->
     <div aria-live="polite" class={css({ display: "contents" })}>
@@ -340,27 +458,36 @@
       </main>
     {:else}
       <main class={css({ flex: "1", px: "16px", pb: "32px" })}>
-        {#each groups as [makerName, seriesMap] (makerName)}
+        {#each groups as g (g.name)}
           <div
             class={cx(
               heading,
               css({ pt: "32px", pb: "8px", borderBottom: "2px solid token(colors.ink)" }),
             )}
           >
-            <h1 class={t.std28}>{makerName}</h1>
-            <span class={t.mono16}>{tally([...seriesMap.values()].flat())}</span>
+            <h1 class={t.std28}>{g.name}</h1>
+            <span class={t.mono16}>{tally(g.rows)}</span>
           </div>
-          {#each seriesMap as [seriesName, rows] (seriesName)}
+          {#each g.series as s (s.name)}
+            <!-- 目次から移動したとき、上端に固定した帯の下に見出しが来るようにする -->
             <div
+              id={s.id}
+              data-series
               class={cx(
                 heading,
-                css({ pt: "16px", pb: "8px", borderBottom: "1px solid token(colors.rule)" }),
+                css({
+                  pt: "16px",
+                  pb: "8px",
+                  borderBottom: "1px solid token(colors.rule)",
+                  scrollMarginTop: "56px",
+                  md: { scrollMarginTop: "90px" },
+                }),
               )}
             >
-              <h2 class={t.std17}>{seriesName || "シリーズ未設定"}</h2>
-              <span class={cx(t.mono16, css({ color: "sub" }))}>{tally(rows)}</span>
+              <h2 class={t.std17}>{s.name}</h2>
+              <span class={cx(t.mono16, css({ color: "sub" }))}>{tally(s.rows)}</span>
             </div>
-            {#each rows as row (row.id)}<PaintRow {row} current={row.id === currentId} />{/each}
+            {#each s.rows as row (row.id)}<PaintRow {row} current={row.id === currentId} />{/each}
           {/each}
         {:else}
           <!-- 絞り込みで残らなかったときは何も出さない(すぐ後に照合の判定が出る) -->
@@ -517,4 +644,88 @@
   >
     {@render children()}
   </aside>
+
+  <!-- モバイル: 目次。シリーズを押すと、その見出しへ移動する -->
+  <dialog
+    bind:this={toc}
+    aria-labelledby="toc-title"
+    class={css({
+      // 画面の下から出す(dialog の既定の中央寄せと幅の上限を外す)
+      position: "fixed",
+      inset: "auto 0 0 0",
+      m: "0",
+      w: "full",
+      maxW: "none",
+      maxH: "85dvh",
+      overflowY: "auto",
+      p: "0 16px 32px",
+      bg: "paper",
+      color: "ink",
+      borderTop: "2px solid token(colors.ink)",
+      _backdrop: { bg: "rgba(26, 26, 26, 0.5)" },
+    })}
+  >
+    <div
+      class={css({
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        minH: "56px",
+      })}
+    >
+      <h2 id="toc-title" class={t.std17}>目次</h2>
+      <button
+        type="button"
+        aria-label="目次を閉じる"
+        onclick={() => toc?.close()}
+        class={cx(center, css({ w: "44px", h: "44px", cursor: "pointer" }))}
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg
+        >
+      </button>
+    </div>
+    {#each groups as g (g.name)}
+      <div
+        class={cx(
+          heading,
+          css({ pt: "16px", pb: "8px", borderBottom: "2px solid token(colors.ink)" }),
+        )}
+      >
+        <span class={t.std17}>{g.name}</span>
+        <span class={t.mono16}>{tally(g.rows)}</span>
+      </div>
+      <div class={css({ display: "flex", flexWrap: "wrap", gap: "8px", pt: "8px" })}>
+        {#each g.series as s (s.name)}
+          <button
+            type="button"
+            aria-current={s.id === here ? "true" : undefined}
+            onclick={() => jump(s.id)}
+            class={cx(
+              t.oln16,
+              css({
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                minH: "44px",
+                px: "12px",
+                border: "2px solid token(colors.ink)",
+                rounded: "8px",
+                cursor: "pointer",
+                "&[aria-current=true]": { bg: "ink", color: "paper" },
+              }),
+            )}
+          >
+            {s.name}<span class={t.mono16}>{s.rows.length}</span>
+          </button>
+        {/each}
+      </div>
+    {/each}
+  </dialog>
 </div>
