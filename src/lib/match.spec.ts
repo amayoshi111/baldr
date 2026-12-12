@@ -29,6 +29,12 @@ const catalog = [
 test("表記ゆれを吸収する", () => {
   expect(normalize("ＸＦ‐１")).toBe("xf1");
   expect(normalize(" xf 1 ")).toBe(normalize("XF-1"));
+  expect(normalize("ふらっとぶらっく")).toBe(normalize("フラットブラック"));
+});
+
+test("変換前のひらがなでも、カタカナの色名の所有塗料が残る", () => {
+  expect(narrow("ふらっと", paints, catalog).map((p) => p.code)).toEqual(["XF-1", "XF-16"]);
+  expect(match("ふらっとぶらっく", paints, catalog).hits.map((p) => p.code)).toEqual(["XF-1"]);
 });
 
 test("補完: 品番が一致する候補は、件数の上限で切られず先頭に出る", () => {
