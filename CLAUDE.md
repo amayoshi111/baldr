@@ -174,8 +174,7 @@ Access の設定が外れたり誤ったりしても、検証できない要求�
 候補は二つの合成: 公開データセット [Arcturus5404/miniature-paints](https://github.com/Arcturus5404/miniature-paints)(MIT ライセンス)と、利用者自身の登録履歴。
 
 - データセットの色名は英語のみで、日本語名は無い。日本語の色名は登録履歴からしか補完されない
-- 対象の7社のうち、データセットに収録があるのは GSIクレオス・Vallejo・Games Workshop・タミヤの4社。ガイアノーツ・ターナー色彩・ホルベイン画材と、ほかのメーカーは候補が登録履歴からしか出ない。
-  登録画面は、選んだメーカーの行が `catalog.json` に無ければその旨を出す
+- 対象の7社のうち、データセットに収録があるのは GSIクレオス・Vallejo・Games Workshop・タミヤの4社。ガイアノーツ・ターナー色彩・ホルベイン画材と、ほかのメーカーは候補が登録履歴からしか出ない
   https://github.com/Arcturus5404/miniature-paints/tree/main/paints
 - データセットに無い塗料も手入力で登録できること(補完は補助であり、登録の前提条件にしない)
 - 公開データセットは `scripts/build-catalog.ts` で `static/catalog.json`(1行が `[メーカー, シリーズ, 品番, 色名]`)に変換して同梱する。
