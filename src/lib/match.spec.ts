@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { match, normalize, suggest } from "./match";
+import { match, narrow, normalize, suggest } from "./match";
 
 const paints = [
   {
@@ -97,4 +97,20 @@ test("色名で照合: 持っていない", () => {
   const result = match("フラットレッド", paints, catalog);
   expect(result.hits).toEqual([]);
   expect(result.candidates.map((r) => r.code)).toEqual(["XF-7"]);
+});
+
+test("入力しながらの絞り込みは、品番と色名の部分一致で所有塗料を残す", () => {
+  expect(narrow("", paints, catalog)).toEqual(paints);
+  expect(narrow("xf1", paints, catalog).map((p) => p.code)).toEqual(["XF-1", "XF-16"]);
+  expect(narrow("アルミ", paints, catalog).map((p) => p.code)).toEqual(["XF-16"]);
+  expect(narrow("x-9", paints, catalog)).toEqual([]);
+});
+
+test("絞り込みは、公開データの英語の色名からも日本語名の所有塗料を見つける", () => {
+  const english = [["タミヤ", "Acrylics Mini Flat", "XF-1", "Flat Black"]];
+  expect(narrow("flat black", paints, english).map((p) => p.code)).toEqual(["XF-1"]);
+  // 照合で「持っている」になる塗料は、絞り込みでも必ず残る
+  expect(narrow("flat black", paints, english)).toEqual(
+    expect.arrayContaining(match("flat black", paints, english).hits),
+  );
 });

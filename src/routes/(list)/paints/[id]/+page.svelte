@@ -1,7 +1,6 @@
 <script lang="ts">
   import { enhance, type SubmitFunction } from "$app/forms";
   import BackLink from "#lib/components/BackLink.svelte";
-  import Ruler from "#lib/components/Ruler.svelte";
   import { center, field, pill, solid, stack, t } from "#lib/ui.ts";
   import { css, cx } from "#styled-system/css";
   import type { PageProps } from "./$types";
@@ -38,20 +37,20 @@
 
 <svelte:head><title>{paint.code} {paint.name} - baldr</title></svelte:head>
 
-<header
-  class={css({
-    hideFrom: "md",
-    p: "16px 16px 0",
-    display: "flex",
-    flexDirection: "column",
-    gap: "8px",
-  })}
->
+<header class={css({ hideFrom: "md", display: "flex", p: "16px 16px 0" })}>
   <BackLink />
-  <Ruler />
 </header>
 
-<div class={css({ p: "16px", display: "flex", flexDirection: "column", gap: "4px" })}>
+<div
+  class={css({
+    p: "16px",
+    display: "flex",
+    flexDirection: "column",
+    gap: "4px",
+    // 左のメニューと上端をそろえる
+    md: { pt: "32px" },
+  })}
+>
   <p class={cx(t.dns16, css({ color: "sub" }))}>
     {[paint.maker, paint.series].filter(Boolean).join("・")}
   </p>
@@ -106,10 +105,9 @@
       >
     </button>
   </form>
-  <p class={cx(t.dns16, css({ color: "subOnInk" }))}>変更はすぐに保存します</p>
 </section>
 
-<div class={css({ p: "24px 16px", display: "flex", flexDirection: "column", gap: "24px" })}>
+<div class={css({ p: "24px 16px 32px", display: "flex", flexDirection: "column", gap: "24px" })}>
   {#if form?.message}<p role="alert" class={cx(t.std17, css({ color: "danger" }))}>
       {form.message}
     </p>{/if}
@@ -119,7 +117,7 @@
       method="POST"
       action="/paints/{paint.id}?/update"
       use:enhance={submit(() => (editing = false))}
-      class={css({ display: "flex", flexDirection: "column", gap: "16px" })}
+      class={css({ display: "flex", flexDirection: "column", gap: "24px" })}
     >
       <label class={stack}
         ><span class={t.std17}>色名</span><input
@@ -158,7 +156,7 @@
         class={css({
           display: "grid",
           gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-          columnGap: "32px",
+          columnGap: "16px",
         })}
       >
         <button class={cx(t.oln16, pill, solid)} disabled={busy}>保存する</button>
@@ -168,20 +166,19 @@
       </div>
     </form>
   {:else}
-    <section class={stack}>
+    <section class={css({ display: "flex", flexDirection: "column", gap: "4px" })}>
       <h2 class={t.std17}>メモ</h2>
       <p class={cx(t.std16, css({ whiteSpace: "pre-wrap" }))}>{paint.memo || "なし"}</p>
     </section>
     <dl class={css({ display: "flex", flexDirection: "column", gap: "4px" })}>
-      <dt class={t.std17}>購入日</dt>
+      <dt class={t.std17}>登録日</dt>
       <dd class={t.mono16}>{new Date(paint.purchased_at).toLocaleDateString("sv-SE")}</dd>
-      <dd class={cx(t.dns16, css({ color: "sub" }))}>登録した日を自動で保存</dd>
     </dl>
     <div
       class={css({
         display: "grid",
         gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-        columnGap: "32px",
+        columnGap: "16px",
       })}
     >
       <button type="button" class={cx(t.oln16, pill)} onclick={() => (editing = true)}

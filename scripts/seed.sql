@@ -7,11 +7,11 @@ INSERT INTO paints (maker, series, code, name, quantity, memo, purchased_at) VAL
   ('GSIクレオス', 'Mr Color', 'C1', 'White', 3, '', '2026-10-03T05:12:00Z'),
   ('GSIクレオス', 'Mr Color', 'C2', 'Black', 1, '', '2026-10-03T05:13:00Z'),
   ('GSIクレオス', 'Aqueous Hobby Color', 'H2', 'Black', 1, '', '2026-10-18T02:40:00Z'),
-  ('ファレホ', 'Model Color', '70.950', 'Black', 2, '筆塗り用', '2026-11-01T08:05:00Z'),
+  ('Vallejo', 'Model Color', '70.950', 'Black', 2, '筆塗り用', '2026-11-01T08:05:00Z'),
   -- 品番の無いメーカー。同じ色名でシリーズが違う
-  ('シタデル', 'Base', '', 'Abaddon Black', 1, '', '2026-11-08T04:30:00Z'),
-  ('シタデル', 'Base', '', 'Mephiston Red', 1, '', '2026-11-08T04:31:00Z'),
-  ('シタデル', 'Air', '', 'Mephiston Red', 1, 'エアブラシ用', '2026-11-08T04:32:00Z'),
+  ('Games Workshop', 'Base', '', 'Abaddon Black', 1, '', '2026-11-08T04:30:00Z'),
+  ('Games Workshop', 'Base', '', 'Mephiston Red', 1, '', '2026-11-08T04:31:00Z'),
+  ('Games Workshop', 'Air', '', 'Mephiston Red', 1, 'エアブラシ用', '2026-11-08T04:32:00Z'),
   -- 日本語の色名で登録した塗料(公開データの色名は英語)
   ('タミヤ', 'Acrylics Mini Flat', 'XF-1', 'フラットブラック', 2, '', '2026-11-15T06:20:00Z'),
   ('タミヤ', 'Acrylics Mini Gloss', 'X-2', 'ホワイト', 1, '', '2026-11-15T06:21:00Z'),

@@ -35,11 +35,11 @@ test("登録・再登録・更新・削除", async () => {
   const db = proxy.env.DB;
   await addPaint(db, { maker: "タミヤ", code: " XF-1 ", name: "Flat black" });
   await addPaint(db, { maker: "タミヤ", code: "XF-1", name: "Flat black", quantity: 2 });
-  await addPaint(db, { maker: "シタデル", name: "Abaddon Black" });
+  await addPaint(db, { maker: "Games Workshop", name: "Abaddon Black" });
 
   let paints = await listPaints(db);
   expect(paints.map((p) => [p.maker, p.code, p.quantity])).toEqual([
-    ["シタデル", "", 1],
+    ["Games Workshop", "", 1],
     ["タミヤ", "XF-1", 3],
   ]);
   expect(paints[0].purchased_at).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
