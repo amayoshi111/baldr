@@ -161,7 +161,8 @@
     if (listShown()) listY = scrollY;
   });
   afterNavigate(({ type }) => {
-    if (type !== "enter" && listShown()) scrollTo(0, listY);
+    // 戻る・進むは SvelteKit が位置を戻す。ここで上書きすると、登録画面から戻ったときに先頭へ飛ぶ
+    if (type !== "enter" && type !== "popstate" && listShown()) scrollTo(0, listY);
   });
 
   const sectionTitle = cx(
