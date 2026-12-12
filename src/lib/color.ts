@@ -65,7 +65,8 @@ const detect = (paint: Row, row?: string[]): Finish => {
   return "solid";
 };
 
-// 公開データは、色が分からない塗料にも白を入れている(タミヤの XF-81 以降など)。色名が白でなければ使わない
+// 公開データには、白でない塗料に白が入っている行がある(タミヤの XF-81 以降など。色が分からないときの仮の値とみられる)。
+// 色名が白でなければ使わない
 const known = (row?: string[]) =>
   row && (row[4] !== "#FFFFFF" || /white|snow/i.test(row[3])) ? row[4] : undefined;
 

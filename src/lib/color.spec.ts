@@ -47,7 +47,7 @@ test("色: 当てはまる色が1つに決まらなければ、出さない", ()
   expect(paint("タミヤ", "エナメル", "XF-1", "フラットブラック").color).toBeUndefined();
 });
 
-test("色: 公開データが色の分からない塗料に入れている白は、使わない", () => {
+test("色: 公開データの白は、色名が白の塗料にだけ使う", () => {
   expect(paint("タミヤ", "Acrylics Mini Flat", "XF-85", "Rubber black").color).toBeUndefined();
   expect(paint("タミヤ", "Acrylics Mini Gloss", "X-2", "ホワイト").color).toBe("#FFFFFF");
 });
