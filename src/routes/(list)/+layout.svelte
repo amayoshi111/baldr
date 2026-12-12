@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
+  import { afterNavigate, beforeNavigate } from "$app/navigation";
   import { page } from "$app/state";
   import PaintRow from "#lib/components/PaintRow.svelte";
   import Ruler from "#lib/components/Ruler.svelte";
@@ -101,6 +102,17 @@
 
   const onDetail = $derived(page.route.id?.endsWith("[id]") ?? false);
   const currentId = $derived(onDetail ? Number(page.params.id) : null);
+
+  // 塗料を開いたり閉じたりするたびに一覧が先頭へ戻らないよう、移動の前の位置を控えて戻す。
+  // モバイルで詳細を開いている間は一覧が隠れているので、詳細は先頭から見せる
+  let listY = 0;
+  const listShown = () => !onDetail || matchMedia("(min-width: 768px)").matches;
+  beforeNavigate(() => {
+    if (listShown()) listY = scrollY;
+  });
+  afterNavigate(({ type }) => {
+    if (type !== "enter" && listShown()) scrollTo(0, listY);
+  });
 
   const sectionTitle = cx(
     t.std17,
