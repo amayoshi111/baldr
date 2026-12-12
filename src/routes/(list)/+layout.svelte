@@ -29,7 +29,12 @@
 
   // 照合のたびに最新の所有塗料を取り直す。取れなければ「確認できない」とし、古い一覧では判定しない
   const check = async (event?: Event, q = query.trim()) => {
-    event?.preventDefault();
+    if (event) {
+      event.preventDefault();
+      // 送信したら結果を先頭から見せる。タッチ端末ではキーボードも閉じる(PC は続けて打てるようフォーカスを残す)
+      scrollTo(0, 0);
+      if (matchMedia("(pointer: coarse)").matches) document.getElementById("q")?.blur();
+    }
     const seq = ++last;
     // 記号だけの入力は空文字になり、全件に一致してしまう
     if (!normalize(q)) return void ((verdict = null), (checking = false));
@@ -62,6 +67,8 @@
   });
   // 入力を変えたら判定を消し、入力しながらの絞り込みに戻す(進行中の照合の応答も捨てる)
   const edit = () => {
+    // 一覧を下へ送ったまま入力しても、絞り込んだ結果を先頭から見せる
+    scrollTo(0, 0);
     last++;
     verdict = null;
     checking = false;
@@ -289,9 +296,13 @@
       onDetail && css({ hideBelow: "md" }),
     )}
   >
-    <header class={cx(heading, css({ hideFrom: "md", p: "16px" }))}>
+    <header
+      class={css({ hideFrom: "md", display: "flex", alignItems: "center", gap: "16px", p: "16px" })}
+    >
       <span class={t.mono17}>baldr</span>
-      <span class={t.mono16}>{tally(data.paints)}</span>
+      <span class={cx(t.mono16, css({ flex: "1" }))}>{tally(data.paints)}</span>
+      <!-- 検索欄の隣には置かない(入力欄の右は検索の送信ボタンの位置で、押し間違える) -->
+      <a href="/register" class={cx(t.oln16, pill)}>塗料を登録</a>
     </header>
 
     <!-- モバイル: 現在地のシリーズを上端に固定する。押すと目次が開く -->
@@ -493,12 +504,14 @@
             {#each s.rows as row (row.id)}<PaintRow {row} current={row.id === currentId} />{/each}
           {/each}
         {:else}
-          <!-- 絞り込みで残らなかったときは何も出さない(すぐ後に照合の判定が出る) -->
-          {#if !normalize(query)}
-            <p class={cx(t.std16, css({ py: "24px" }))}>
+          <!-- 絞り込みで残らなかったときは、判定が出るまでの間も画面を空白にしない(「持っていない」とは書かない) -->
+          <p class={cx(t.std16, css({ py: "24px" }))}>
+            {#if normalize(query)}
+              {checking ? "照合中…" : "入力を確定すると照合します"}
+            {:else}
               {maker ? `${maker}の塗料は登録されていません。` : "まだ塗料が登録されていません。"}
-            </p>
-          {/if}
+            {/if}
+          </p>
         {/each}
       </main>
     {/if}
@@ -554,23 +567,7 @@
       {/if}
       <form role="search" onsubmit={check} class={css({ display: "flex", gap: "8px" })}>
         <div class={css({ flex: "1", minW: "0", display: "flex" })}>
-          <label
-            for="q"
-            class={cx(t.oln16, solid, center, css({ gap: "8px", px: "12px", roundedLeft: "8px" }))}
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.5"
-              aria-hidden="true"
-            >
-              <circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5 21 21"></path>
-            </svg>
-            照合
-          </label>
+          <label for="q" class={css({ srOnly: true })}>品番か色名で照合</label>
           <input
             id="q"
             name="q"
@@ -590,7 +587,7 @@
               px: "12px",
               fontSize: "17px",
               border: "2px solid token(colors.ink)",
-              borderLeftWidth: "0",
+              roundedLeft: "8px",
               roundedRight: query ? "0" : "8px",
             })}
           />
@@ -625,15 +622,28 @@
             </button>
           {/if}
         </div>
-        <a
-          href="/register"
+        <button
+          type="submit"
           class={cx(
             t.oln16,
             solid,
             center,
-            css({ hideFrom: "md", w: "64px", h: "56px", rounded: "8px" }),
-          )}>登録</a
+            css({ gap: "8px", h: "56px", px: "12px", rounded: "8px", cursor: "pointer" }),
+          )}
         >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            aria-hidden="true"
+          >
+            <circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5 21 21"></path>
+          </svg>
+          照合
+        </button>
       </form>
     </footer>
   </div>
