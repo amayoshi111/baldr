@@ -21,7 +21,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Worker の設定は `cloudflare.config.ts`(`@sveltejs/adapter-cloudflare` 10 から。`wrangler.jsonc` は読まれない)。コマンドは Cloudflare の CLI `cf` を使う。
 型定義 `.cloudflare/types/index.d.ts` は `svelte-kit sync`(`check` が毎回実行する)が `cloudflare.config.ts` から生成する。コミットしない。
-https://svelte.dev/docs/kit/adapter-cloudflare
 
 ## SvelteKit v3 の注意
 
@@ -39,8 +38,6 @@ v2 までの記事やコード例はそのまま使えない。
 - `.svelte` に対する範囲: 整形は全体、lint は `<script>` の中だけ(テンプレートは対象外。未使用変数も `.svelte` では検出されない)。
   型とテンプレートの検査は `bun run check`(`svelte-check`)が担う
 - Markdown は整形の対象外にしている
-
-https://viteplus.dev/guide/local-cli
 
 ## 依存関係
 
@@ -87,12 +84,6 @@ Workers は CPU 10ms/リクエスト、D1 は走査した行数で課金され�
   1ファイルに1文だけを書き、`--` のコメントは書かない(テストが改行を空白に置き換えて流すため)
 - D1 を使う関数は `D1Database` を引数で受け取る。テストは `getPlatformProxy`(保存なし。D1 だけを書いた設定を渡す)の D1 にマイグレーションを流して実行する
 
-出典:
-- https://developers.cloudflare.com/workers/platform/limits/
-- https://developers.cloudflare.com/d1/platform/pricing/
-- https://developers.cloudflare.com/d1/platform/limits/
-- https://developers.cloudflare.com/r2/pricing/
-
 ## 画面とスタイル
 
 画面デザインは claude.ai のキャンバス「baldr 画面デザイン」が元。白地に黒(`ink`)の2色で、所有本数は黒地の数字、0本は斜線の枠で示す。
@@ -103,8 +94,6 @@ Workers は CPU 10ms/リクエスト、D1 は走査した行数で課金され�
   同じプロパティを上書きしたいときは `cx()` で重ねず、1つの `css()` に書く
 - フォームは `use:enhance` で `update({ reset: false })` を使う(既定の初期化は、値を変えていない入力欄を空にしてしまう)
 - `#lib/...` の import は拡張子まで書く(`#lib/server/paints.ts`)
-
-https://panda-css.com/docs/installation/svelte / https://ark-ui.com/svelte/docs/components/combobox
 
 ## 認証とデプロイ
 
@@ -124,9 +113,6 @@ Access の設定が外れたり誤ったりしても、検証できない要求�
 
 - マイグレーションは、適用済みのファイルを書き換えず、新しい番号のファイルを足す。デプロイより先に適用されるので、古いコードが動かなくなる変更(列の削除など)は2回のマージに分ける
 
-出典:
-- https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/
-
 ## 入力補完のデータ
 
 候補は二つの合成: 公開データセット [Arcturus5404/miniature-paints](https://github.com/Arcturus5404/miniature-paints)(MIT ライセンス)と、利用者自身の登録履歴。
@@ -139,8 +125,26 @@ Access の設定が外れたり誤ったりしても、検証できない要求�
 ## Dependabot
 
 同じ所有者の `lazy-note` リポジトリの `.github/dependabot.yml` と同じ方針にする。
+
 - `cooldown` は、パッケージ側だけ `default-days: 7` を書く(公開から7日未満の版は更新対象にしない)。
   `github-actions` 側は書かず、GitHub の既定に任せる(2026-07-14 から、設定が無くても全エコシステムの version updates に3日の cooldown が掛かる)
 
-https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference
-https://github.blog/changelog/2026-07-14-dependabot-version-updates-introduce-default-package-cooldown/
+<!--
+出典(Claude Code は HTML コメントを読み込まないので、人が確かめるための記録として置く)
+
+- https://svelte.dev/docs/kit/adapter-cloudflare
+- https://viteplus.dev/guide/local-cli
+- https://developers.cloudflare.com/workers/platform/limits/
+- https://developers.cloudflare.com/d1/platform/pricing/
+- https://developers.cloudflare.com/d1/platform/limits/
+- https://developers.cloudflare.com/r2/pricing/
+- https://panda-css.com/docs/installation/svelte
+- https://ark-ui.com/svelte/docs/components/combobox
+- https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name/viewport
+- https://developer.chrome.com/blog/viewport-resize-behavior
+- https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/
+- https://github.com/Arcturus5404/miniature-paints/tree/main/paints
+- https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference
+- https://github.blog/changelog/2026-07-14-dependabot-version-updates-introduce-default-package-cooldown/
+- https://code.claude.com/docs/en/memory
+-->
