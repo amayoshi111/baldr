@@ -1,11 +1,15 @@
 <script lang="ts">
+  import { getContext } from "svelte";
   import { css, cx } from "#styled-system/css";
   import { registerHref, type Row } from "#lib/match.ts";
   import { center, t } from "#lib/ui.ts";
   import Badge from "./Badge.svelte";
+  import Swatch from "./Swatch.svelte";
 
   // sub: 品番と色名の下に出す補足(メーカー・シリーズ)
   let { row, sub = "", current = false }: { row: Row; sub?: string; current?: boolean } = $props();
+  // 色は、一覧(src/routes/(list)/+layout.svelte)が読み込んだ公開データから引く
+  const colorOf = getContext<() => (row: Row) => string | undefined>("colorOf");
 
   const line = css({
     display: "flex",
@@ -35,6 +39,7 @@
     >
   </span>
   {#if sub}<span class={cx(t.dns16, css({ color: "sub" }))}>{sub}</span>{/if}
+  <Swatch color={colorOf()(row)} />
 {/snippet}
 
 {#if row.id}

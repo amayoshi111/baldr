@@ -15,7 +15,7 @@ const MAKERS = [
 // データセットでは数字だけの品番を、店頭の表記に合わせる
 const CODE_PREFIX: Record<string, string> = { "Mr Color": "C", "Mr Metal Color": "MC" };
 
-// 1行は [メーカー, シリーズ, 品番, 色名]
+// 1行は [メーカー, シリーズ, 品番, 色名, 色(#RRGGBB)]
 const rows: string[][] = [];
 for (const { file, maker } of MAKERS) {
   const res = await fetch(`${BASE}/${file}.md`);
@@ -30,13 +30,17 @@ for (const { file, maker } of MAKERS) {
     const series = cells[col("Set")].trim();
     let code = col("Code") < 0 ? "" : cells[col("Code")].trim();
     if (/^\d+$/.test(code)) code = (CODE_PREFIX[series] ?? "") + code;
-    if (name || code) rows.push([maker, series, code, name]);
+    // Hex の列は「![#F1F7FA](画像の URL) `#F1F7FA`」の形
+    const color = cells[col("Hex")]?.match(/#[0-9A-Fa-f]{6}/)?.[0].toUpperCase();
+    if (!color) throw new Error(`${file}: 色を読めない行がある(形式が変わった可能性): ${line}`);
+    if (name || code) rows.push([maker, series, code, name, color]);
   }
   if (rows.length - before < 100)
     throw new Error(`${file}: 行数が少なすぎる(形式が変わった可能性)`);
 }
 
-// データセットには完全に同じ行があり、候補一覧のキーが重複するので除く
-const unique = [...new Map(rows.map((r) => [r.join("\t"), r])).values()];
+// データセットには同じ塗料の行が複数あり、候補一覧のキーが重複するので除く。
+// 色だけが違う行もあるので、色を除いた4列で比べる(色は後の行のものが残る)
+const unique = [...new Map(rows.map((r) => [r.slice(0, 4).join("\t"), r])).values()];
 writeFileSync("static/catalog.json", `${JSON.stringify(unique)}\n`);
 console.log(`${unique.length} 件を static/catalog.json に書き出した`);

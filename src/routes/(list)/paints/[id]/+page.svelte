@@ -1,15 +1,33 @@
 <script lang="ts">
+  import { getContext } from "svelte";
   import { enhance, type SubmitFunction } from "$app/forms";
+  import { afterNavigate } from "$app/navigation";
+  import { toHex } from "#lib/color.ts";
   import BackLink from "#lib/components/BackLink.svelte";
-  import { center, field, pill, solid, stack, t } from "#lib/ui.ts";
+  import Swatch from "#lib/components/Swatch.svelte";
+  import type { Row } from "#lib/match.ts";
+  import { center, field, monoFamily, pill, solid, stack, t } from "#lib/ui.ts";
   import { css, cx } from "#styled-system/css";
   import type { PageProps } from "./$types";
 
   let { data, form }: PageProps = $props();
   const paint = $derived(data.paint);
+  // 色は、一覧(親のレイアウト)が読み込んだ公開データから引く
+  const colorOf = getContext<() => (row: Row) => string | undefined>("colorOf");
+  const color = $derived(colorOf()(paint));
 
   let editing = $state(false);
   let busy = $state(false);
+  // 編集中の色。入力しながら、色の見え方を出す
+  let draft = $state("");
+  const startEditing = () => {
+    draft = paint.color;
+    editing = true;
+  };
+  // 別の塗料へ移ってもこの部品は使い回され、編集中の値が残る(前の塗料の色を次の塗料に保存してしまう)
+  afterNavigate(() => (editing = false));
+  const draftColor = $derived(toHex(draft));
+  const preview = $derived(colorOf()({ ...paint, color: draftColor ?? "" }));
 
   // 送信中は二重に押せないようにし、成功しても入力欄を初期化しない(初期化すると表示が空になる)
   const submit =
@@ -145,6 +163,33 @@
           autocapitalize="characters"
         /></label
       >
+      <div class={stack}>
+        <label for="color" class={t.std17}>色</label>
+        <input
+          id="color"
+          class={cx(field, monoFamily)}
+          name="color"
+          bind:value={draft}
+          placeholder="#RRGGBB"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          aria-describedby="color-hint"
+        />
+        <p id="color-hint" class={cx(t.std16, css({ color: "sub" }))}>
+          16進数6桁で入力します。空欄にすると、公開データの色を使います
+        </p>
+      </div>
+      <div class={stack}>
+        <span class={t.std17}>色の見え方</span>
+        {#if draft.trim() && !draftColor}
+          <p class={t.std16}>色を読めません(例: #1A2B3C)</p>
+        {:else if preview}
+          <Swatch color={preview} large />
+        {:else}
+          <p class={t.std16}>色は未登録</p>
+        {/if}
+      </div>
       <label class={stack}
         ><span class={t.std17}>メモ</span><textarea
           class={cx(field, css({ py: "12px" }))}
@@ -167,6 +212,18 @@
     </form>
   {:else}
     <section class={css({ display: "flex", flexDirection: "column", gap: "4px" })}>
+      <h2 class={t.std17}>色</h2>
+      {#if color}
+        <Swatch {color} large />
+        <!-- 公開データの色は出どころが分からず、誤りもある。メーカーの色見本とは違うことを伝える -->
+        <p class={cx(t.std16, css({ color: "sub" }))}>
+          {paint.color ? "手入力" : "公開データの参考値"}
+        </p>
+      {:else}
+        <p class={t.std16}>未登録</p>
+      {/if}
+    </section>
+    <section class={css({ display: "flex", flexDirection: "column", gap: "4px" })}>
       <h2 class={t.std17}>メモ</h2>
       <p class={cx(t.std16, css({ whiteSpace: "pre-wrap" }))}>{paint.memo || "なし"}</p>
     </section>
@@ -181,9 +238,7 @@
         columnGap: "16px",
       })}
     >
-      <button type="button" class={cx(t.oln16, pill)} onclick={() => (editing = true)}
-        >編集する</button
-      >
+      <button type="button" class={cx(t.oln16, pill)} onclick={startEditing}>編集する</button>
       <form
         method="POST"
         action="/paints/{paint.id}?/delete"

@@ -1,8 +1,10 @@
 <script lang="ts">
-  import { onMount, untrack } from "svelte";
+  import { onMount, setContext, untrack } from "svelte";
   import { afterNavigate, beforeNavigate } from "$app/navigation";
   import { page } from "$app/state";
+  import { colorFinder } from "#lib/color.ts";
   import PaintRow from "#lib/components/PaintRow.svelte";
+  import Swatch from "#lib/components/Swatch.svelte";
   import { match, narrow, normalize, registerHref, type Row } from "#lib/match.ts";
   import { center, hatch, heading, MAKERS, pill, solid, t } from "#lib/ui.ts";
   import { css, cx } from "#styled-system/css";
@@ -10,12 +12,15 @@
 
   let { data, children }: LayoutProps = $props();
 
-  // 入力補完と検索に使う公開データ。1行は [メーカー, シリーズ, 品番, 色名]
+  // 入力補完と検索、色に使う公開データ。1行は [メーカー, シリーズ, 品番, 色名, 色]
   let catalog = $state<string[][]>([]);
   onMount(async () => {
     const res = await fetch("/catalog.json").catch(() => null);
     if (res?.ok) catalog = await res.json();
   });
+  // 塗料の色。詳細画面(子)も同じ公開データで引けるよう、関数を渡す(公開データは後から届くので、取り出す関数にする)
+  const colorOf = $derived(colorFinder(catalog));
+  setContext("colorOf", () => colorOf);
 
   let maker = $state<string | null>(null);
   let query = $state("");
@@ -428,6 +433,7 @@
               {#if hit.memo}<span class={cx(t.dns16, css({ color: "subOnInk" }))}
                   >メモ:{hit.memo}</span
                 >{/if}
+              <Swatch color={colorOf(hit)} />
             </a>
           {/each}
         </section>
