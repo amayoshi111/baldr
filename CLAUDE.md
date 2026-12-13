@@ -21,7 +21,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Worker の設定は `cloudflare.config.ts`(`@sveltejs/adapter-cloudflare` 10 から。`wrangler.jsonc` は読まれない)。コマンドは Cloudflare の CLI `cf` を使う。
 型定義 `.cloudflare/types/index.d.ts` は `svelte-kit sync`(`check` が毎回実行する)が `cloudflare.config.ts` から生成する。コミットしない。
-`wrangler` は、テストの `getPlatformProxy` と `scripts/seed.ts` が使うので依存に残している。
 https://svelte.dev/docs/kit/adapter-cloudflare
 
 ## SvelteKit v3 の注意
@@ -37,14 +36,19 @@ v2 までの記事やコード例はそのまま使えない。
 開発サーバー、ビルド、テスト、lint、整形は Vite+ (`vite-plus`、コマンドは `vp`) に統一している。設定は `vite.config.ts` に書く(`.oxlintrc.json` などは作らない)。
 
 - テストの import は `vitest` ではなく `vite-plus/test`、`defineConfig` は `vite-plus` から
-- `vite` は `@voidzero-dev/vite-plus-core` への別名で、`package.json` の `devDependencies` と `overrides` の2か所に同じ値を書く。
-  `vite-plus` を上げるときは、その版が依存する `vite` の値(`node_modules/vite-plus/package.json`)に2か所とも合わせる。
-  Dependabot は別名の依存を更新しないので、`vite-plus` の更新 PR では手で合わせる
 - `.svelte` に対する範囲: 整形は全体、lint は `<script>` の中だけ(テンプレートは対象外。未使用変数も `.svelte` では検出されない)。
   型とテンプレートの検査は `bun run check`(`svelte-check`)が担う
 - Markdown は整形の対象外にしている
 
 https://viteplus.dev/guide/local-cli
+
+## 依存関係
+
+- 依存は最小限にする。数行で書けるものにライブラリを足さない
+- `vite` は `@voidzero-dev/vite-plus-core` への別名で、`package.json` の `devDependencies` と `overrides` の2か所に同じ値を書く。
+  `vite-plus` を上げるときは、その版が依存する `vite` の値(`node_modules/vite-plus/package.json`)に2か所とも合わせる。
+  Dependabot は別名の依存を更新しないので、`vite-plus` の更新 PR では手で合わせる
+- `wrangler` は、テストの `getPlatformProxy` と `scripts/seed.ts` が使うので依存に残している(コマンドは `cf` を使う)
 
 ## 何を作るか
 
@@ -71,7 +75,6 @@ https://viteplus.dev/guide/local-cli
 - スタイルは Panda CSS、UI 部品は Ark UI(Svelte 版)を使う。ダイアログや数値入力など HTML 標準の要素で足りるものは標準の要素を使う
 - デプロイは GitHub Actions から行う。URL は `workers.dev` のまま(独自ドメインは使わない)
 - 機微な値(トークン、アカウント ID、workers.dev の URL、Access のチーム名と AUD タグ)をリポジトリとワークフローのログに出さない。公開リポジトリなので、ログも誰でも読める
-- 依存は最小限にする。数行で書けるものにライブラリを足さない
 
 ## 無料枠から来る決まり
 

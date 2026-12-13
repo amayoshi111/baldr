@@ -92,7 +92,7 @@ jobs:
             以下を必ず実行すること。
 
             1. `.github/DEPENDABOT_REVIEW_TEMPLATE.md` を読み、確認する観点と出力形式を把握する。
-            2. `CLAUDE.md` を読み、依存関係に関する注意事項を確認する。
+            2. `CLAUDE.md` の「依存関係」の項を読み、注意事項を確認する。
             3. `gh pr diff` で `package.json` / `bun.lock` の差分を確認し、影響範囲を特定する。
             4. CI の結果を確認し、観点表の CI 行と判定に反映する。
                確認には `gh pr checks ${{ github.event.pull_request.number }}` を使う。
