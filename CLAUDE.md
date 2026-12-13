@@ -152,13 +152,7 @@ https://panda-css.com/docs/installation/svelte / https://ark-ui.com/svelte/docs/
 Worker の手前で Cloudflare Access がログインを求め、Worker 側でも Access が要求に付けた署名付きトークンを検証する(`src/hooks.server.ts`、`src/lib/server/access.ts`)。
 Access の設定が外れたり誤ったりしても、検証できない要求は 403 で止まる。
 
-- 検証に使う `TEAM_DOMAIN`(`https://<チーム名>.cloudflareaccess.com`。末尾にスラッシュを付けない)と `POLICY_AUD`(Access のアプリケーションの AUD タグ)は Worker のシークレット。
-  未設定なら全要求を拒否する。設定は `bunx wrangler secret put TEAM_DOMAIN --name baldr` と `bunx wrangler secret put POLICY_AUD --name baldr`(デプロイでは消えない)。
-  どちらも `cloudflare.config.ts` に `bindings.secret()` で宣言してあり、本番に無ければデプロイが失敗する。
-  値はダッシュボードの Worker の「Access」タブにある(AUD タグと、JWKS の URL から `/cdn-cgi/access/certs` を除いた部分)。
-  ダッシュボードから入れるときは、タイプを「シークレット」にする(「テキスト」の変数は、設定ファイルに無ければ次のデプロイで消える)
-- Access は Worker 単位で「All traffic」に掛ける。ホスト名やパスを指定した形で作ると、`__data.json` やフォームの送信先が対象から漏れる。
-  Access のアプリケーションを作り直すと AUD タグが変わるので、`POLICY_AUD` を入れ直す
+- 検証に使う `TEAM_DOMAIN` と `POLICY_AUD` は Worker のシークレット。未設定なら全要求を拒否する。設定と復旧の手順は `docs/operations.md`
 - 静的アセット(`static/` と `/_app/`)は Worker を通らずに配信され、守っているのは Access だけ。公開されて困るものを `static/` に置かない。
   写真は R2 に置き、Worker を通る経路から返す
 - 開発サーバーは検証しない(`$app/env` の `dev`。ビルド時に決まる定数で、ビルド結果では常に false)。検証を外すための設定や環境変数は作らない
@@ -169,22 +163,10 @@ Access の設定が外れたり誤ったりしても、検証できない要求�
 デプロイは `.github/workflows/deploy.yml`。main への push で、lint・型検査・テスト・ビルド、マイグレーションの適用、デプロイ、「ログインなしでは `/api/paints` を読めない」ことの確認までを1つのジョブで行う。
 デプロイは `cf deploy --prebuilt` で、直前の `bun run build` の出力(`.cloudflare/output`)をそのまま出す。手元からはデプロイしない。
 
-- `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` は GitHub の Environment `production` のシークレット。この Environment は main からの実行だけが使える。リポジトリのシークレットには置かない
-- トークンはアカウント所有の API トークンで、ポリシーは2つだけにする: 「指定された Workers」で `baldr` を選んだ Workers の Editor と、アカウント全体の D1 の Edit(D1 はデータベース単位に絞れない)。
-  IP アドレスの制限は掛けない(GitHub の実行環境の IP は他の利用者と共用で、毎週変わる)
-- Editor は Worker を作成・削除できない。Worker を作り直すときは、先にダッシュボードで同じ名前の Worker を作り、Access を掛け直してからデプロイする
 - マイグレーションは、適用済みのファイルを書き換えず、新しい番号のファイルを足す。デプロイより先に適用されるので、古いコードが動かなくなる変更(列の削除など)は2回のマージに分ける
-- D1 を過去の状態に戻すときは Time Travel を使う(無料プランは過去7日まで)。`bunx cf d1 time-travel get-bookmark <D1 の id>` で現在の位置を控えてから、`bunx cf d1 time-travel restore <D1 の id> --timestamp=<時刻>`。データベースをその場で上書きする
-- 公開を止めるときは、`cloudflare.config.ts` の `workersDev` を false にしてマージする(ダッシュボードで止めても、次のデプロイで設定ファイルの値に戻る)
 
 出典:
-- https://developers.cloudflare.com/workers/configuration/cloudflare-access/
 - https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/
-- https://developers.cloudflare.com/workers/configuration/routing/workers-dev/
-- https://developers.cloudflare.com/workers/authorization/workers/
-- https://docs.github.com/en/actions/reference/runners/github-hosted-runners#ip-addresses
-- https://developers.cloudflare.com/d1/reference/time-travel/
-- https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments
 
 ## 入力補完のデータ
 
