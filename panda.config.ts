@@ -21,7 +21,6 @@ export default defineConfig({
           rule: { value: "#949494" },
           // 押せない状態の記号
           faint: { value: "#B8B8B8" },
-          subOnInk: { value: "#CCCCCC" },
           danger: { value: "#CE0000" },
         },
       },
