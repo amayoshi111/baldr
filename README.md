@@ -26,3 +26,5 @@ bun run dev
 main にマージすると、GitHub Actions が検査、D1 のマイグレーションの適用、Cloudflare Workers へのデプロイを行う。
 
 利用には Cloudflare Access でのログインが要る。Worker 側でも Access のトークンを検証し、検証できない要求は拒否する。
+
+シークレットの設定や D1 の復旧など、手で行う作業は [docs/operations.md](docs/operations.md) にある。
