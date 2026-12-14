@@ -1,20 +1,18 @@
 <script lang="ts">
-  import { t } from "#lib/ui.ts";
-  import { css, cx } from "#styled-system/css";
+  import { css } from "#styled-system/css";
 </script>
 
 <a
   href="/"
-  class={cx(
-    t.oln16,
-    css({
-      alignSelf: "flex-start",
-      h: "44px",
-      display: "flex",
-      alignItems: "center",
-      gap: "8px",
-    }),
-  )}
+  class={css({
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "4px",
+    h: "44px",
+    px: "8px",
+    fontSize: "16px",
+    fontWeight: "600",
+  })}
 >
   <svg
     width="20"
@@ -23,6 +21,8 @@
     fill="none"
     stroke="currentColor"
     stroke-width="2.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
     aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg
   >
   一覧に戻る

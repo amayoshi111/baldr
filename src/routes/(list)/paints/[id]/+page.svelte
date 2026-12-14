@@ -6,7 +6,7 @@
   import BackLink from "#lib/components/BackLink.svelte";
   import Swatch from "#lib/components/Swatch.svelte";
   import type { Row } from "#lib/match.ts";
-  import { center, field, monoFamily, pill, solid, stack, t } from "#lib/ui.ts";
+  import { button, font, input, primary, secondary, stepButton, stepper } from "#lib/ui.ts";
   import { css, cx } from "#styled-system/css";
   import type { PageProps } from "./$types";
 
@@ -41,92 +41,101 @@
       };
     };
 
-  const round = cx(
-    center,
-    css({
-      w: "56px",
-      h: "56px",
-      rounded: "28px",
-      cursor: "pointer",
-      _disabled: { opacity: "0.4", cursor: "not-allowed" },
-    }),
-  );
+  const block = css({ display: "flex", flexDirection: "column", gap: "8px" });
+  const pair = css({
+    display: "grid",
+    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+    gap: "12px",
+  });
 </script>
+
+{#snippet sign(path: string)}
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2.5"
+    stroke-linecap="round"
+    aria-hidden="true"><path d={path}></path></svg
+  >
+{/snippet}
 
 <svelte:head><title>{paint.code} {paint.name} - baldr</title></svelte:head>
 
-<header class={css({ hideFrom: "md", display: "flex", p: "16px 16px 0" })}>
+<header class={css({ hideFrom: "md", px: "8px", pt: "8px" })}>
   <BackLink />
 </header>
 
 <div
   class={css({
-    p: "16px",
     display: "flex",
     flexDirection: "column",
-    gap: "4px",
+    gap: "28px",
+    p: "8px 16px 40px",
     // 左のメニューと上端をそろえる
-    md: { pt: "32px" },
+    md: { pt: "24px" },
   })}
 >
-  <p class={cx(t.dns16, css({ color: "sub" }))}>
-    {[paint.maker, paint.series].filter(Boolean).join("・")}
-  </p>
-  <h1 class={css({ display: "flex", flexDirection: "column" })}>
-    <span class={t.dsp48}>{paint.code}</span><span class={t.std28}>{paint.name}</span>
-  </h1>
-</div>
-
-<section aria-labelledby="count-label" class={cx(solid, stack, css({ p: "24px 16px" }))}>
-  <h2 id="count-label" class={t.oln16}>所有本数</h2>
-  <form
-    method="POST"
-    action="/paints/{paint.id}?/quantity"
-    use:enhance={submit()}
-    class={css({ display: "flex", alignItems: "center", gap: "16px" })}
-  >
-    <output class={css({ flex: "1" })}
-      ><span class={t.dsp64}>{paint.quantity}</span><span class={t.std28}>本</span></output
-    >
-    <button
-      name="change"
-      value="-1"
-      aria-label="1本減らす"
-      disabled={busy || paint.quantity <= 1}
-      class={cx(round, css({ border: "2px solid token(colors.paper)" }))}
-    >
-      <svg
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.5"
-        aria-hidden="true"><path d="M5 12h14"></path></svg
+  <div class={css({ display: "flex", flexDirection: "column", gap: "4px" })}>
+    <p class={font.sub}>{[paint.maker, paint.series].filter(Boolean).join("・")}</p>
+    <h1 class={css({ display: "flex", flexDirection: "column", overflowWrap: "anywhere" })}>
+      {#if paint.code}<span
+          class={cx(font.num, css({ fontSize: "30px", lineHeight: "1.25", fontWeight: "800" }))}
+          >{paint.code}</span
+        >{/if}
+      <span class={css({ fontSize: "22px", lineHeight: "1.4", fontWeight: "700" })}
+        >{paint.name}</span
       >
-    </button>
-    <button
-      name="change"
-      value="1"
-      aria-label="1本増やす"
-      disabled={busy}
-      class={cx(round, css({ bg: "paper", color: "ink" }))}
-    >
-      <svg
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.5"
-        aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg
-      >
-    </button>
-  </form>
-</section>
+    </h1>
+  </div>
 
-<div class={css({ p: "24px 16px 32px", display: "flex", flexDirection: "column", gap: "24px" })}>
-  {#if form?.message}<p role="alert" class={cx(t.std17, css({ color: "danger" }))}>
+  {#if !editing}
+    <section aria-labelledby="color-label" class={block}>
+      <h2 id="color-label" class={font.sub}>色</h2>
+      {#if color}
+        <Swatch {color} large />
+        <!-- 公開データの色は出どころが分からず、誤りもある。メーカーの色見本とは違うことを伝える -->
+        <p class={cx(font.sub, css({ display: "flex", flexWrap: "wrap", columnGap: "12px" }))}>
+          <span class={cx(font.num, css({ color: "ink", fontWeight: "600" }))}>{color}</span>
+          <span>{paint.color ? "手入力" : "公開データの参考値"}</span>
+        </p>
+      {:else}
+        <p class={font.body}>未登録</p>
+      {/if}
+    </section>
+  {/if}
+
+  <section aria-labelledby="count-label" class={block}>
+    <h2 id="count-label" class={font.sub}>本数</h2>
+    <form
+      method="POST"
+      action="/paints/{paint.id}?/quantity"
+      use:enhance={submit()}
+      class={stepper}
+    >
+      <button
+        name="change"
+        value="-1"
+        aria-label="1本減らす"
+        disabled={busy || paint.quantity <= 1}
+        class={stepButton}
+      >
+        {@render sign("M6 12h12")}
+      </button>
+      <output class={css({ textAlign: "center" })}
+        ><span class={cx(font.num, css({ fontSize: "28px", lineHeight: "1", fontWeight: "800" }))}
+          >{paint.quantity}</span
+        ><span class={css({ fontSize: "16px", fontWeight: "600", ml: "2px" })}>本</span></output
+      >
+      <button name="change" value="1" aria-label="1本増やす" disabled={busy} class={stepButton}>
+        {@render sign("M12 6v12M6 12h12")}
+      </button>
+    </form>
+  </section>
+
+  {#if form?.message}<p role="alert" class={cx(font.body, css({ color: "danger" }))}>
       {form.message}
     </p>{/if}
 
@@ -135,39 +144,39 @@
       method="POST"
       action="/paints/{paint.id}?/update"
       use:enhance={submit(() => (editing = false))}
-      class={css({ display: "flex", flexDirection: "column", gap: "24px" })}
+      class={css({ display: "flex", flexDirection: "column", gap: "20px" })}
     >
-      <label class={stack}
-        ><span class={t.std17}>色名</span><input
-          class={field}
+      <label class={block}
+        ><span class={font.heading}>色名</span><input
+          class={input}
           name="name"
           value={paint.name}
           required
           autocomplete="off"
         /></label
       >
-      <label class={stack}
-        ><span class={t.std17}>シリーズ</span><input
-          class={field}
+      <label class={block}
+        ><span class={font.heading}>シリーズ</span><input
+          class={input}
           name="series"
           value={paint.series}
           autocomplete="off"
         /></label
       >
-      <label class={stack}
-        ><span class={t.std17}>品番</span><input
-          class={field}
+      <label class={block}
+        ><span class={font.heading}>品番</span><input
+          class={input}
           name="code"
           value={paint.code}
           autocomplete="off"
           autocapitalize="characters"
         /></label
       >
-      <div class={stack}>
-        <label for="color" class={t.std17}>色</label>
+      <div class={block}>
+        <label for="color" class={font.heading}>色</label>
         <input
           id="color"
-          class={cx(field, monoFamily)}
+          class={input}
           name="color"
           bind:value={draft}
           placeholder="#RRGGBB"
@@ -176,69 +185,42 @@
           spellcheck="false"
           aria-describedby="color-hint"
         />
-        <p id="color-hint" class={cx(t.std16, css({ color: "sub" }))}>
+        <p id="color-hint" class={font.sub}>
           16進数6桁で入力します。空欄にすると、公開データの色を使います
         </p>
-      </div>
-      <div class={stack}>
-        <span class={t.std17}>色の見え方</span>
         {#if draft.trim() && !draftColor}
-          <p class={t.std16}>色を読めません(例: #1A2B3C)</p>
+          <p class={cx(font.body, css({ color: "danger" }))}>色を読めません(例: #1A2B3C)</p>
         {:else if preview}
           <Swatch color={preview} large />
-        {:else}
-          <p class={t.std16}>色は未登録</p>
         {/if}
       </div>
-      <label class={stack}
-        ><span class={t.std17}>メモ</span><textarea
-          class={cx(field, css({ py: "12px" }))}
+      <label class={block}
+        ><span class={font.heading}>メモ</span><textarea
+          class={cx(input, css({ py: "12px", lineHeight: "1.6" }))}
           name="memo"
           rows="3"
           value={paint.memo}></textarea></label
       >
-      <div
-        class={css({
-          display: "grid",
-          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-          columnGap: "16px",
-        })}
-      >
-        <button class={cx(t.oln16, pill, solid)} disabled={busy}>保存する</button>
-        <button type="button" class={cx(t.oln16, pill)} onclick={() => (editing = false)}
+      <div class={pair}>
+        <button class={cx(button, primary)} disabled={busy}>保存する</button>
+        <button type="button" class={cx(button, secondary)} onclick={() => (editing = false)}
           >やめる</button
         >
       </div>
     </form>
   {:else}
-    <section class={css({ display: "flex", flexDirection: "column", gap: "4px" })}>
-      <h2 class={t.std17}>色</h2>
-      {#if color}
-        <Swatch {color} large />
-        <!-- 公開データの色は出どころが分からず、誤りもある。メーカーの色見本とは違うことを伝える -->
-        <p class={cx(t.std16, css({ color: "sub" }))}>
-          {paint.color ? "手入力" : "公開データの参考値"}
-        </p>
-      {:else}
-        <p class={t.std16}>未登録</p>
-      {/if}
+    <section aria-labelledby="memo-label" class={block}>
+      <h2 id="memo-label" class={font.sub}>メモ</h2>
+      <p class={cx(font.body, css({ whiteSpace: "pre-wrap" }))}>{paint.memo || "なし"}</p>
     </section>
-    <section class={css({ display: "flex", flexDirection: "column", gap: "4px" })}>
-      <h2 class={t.std17}>メモ</h2>
-      <p class={cx(t.std16, css({ whiteSpace: "pre-wrap" }))}>{paint.memo || "なし"}</p>
-    </section>
-    <dl class={css({ display: "flex", flexDirection: "column", gap: "4px" })}>
-      <dt class={t.std17}>登録日</dt>
-      <dd class={t.mono16}>{new Date(paint.purchased_at).toLocaleDateString("sv-SE")}</dd>
+    <dl class={block}>
+      <dt class={font.sub}>登録日</dt>
+      <dd class={cx(font.body, font.num)}>
+        {new Date(paint.purchased_at).toLocaleDateString("sv-SE")}
+      </dd>
     </dl>
-    <div
-      class={css({
-        display: "grid",
-        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-        columnGap: "16px",
-      })}
-    >
-      <button type="button" class={cx(t.oln16, pill)} onclick={startEditing}>編集する</button>
+    <div class={pair}>
+      <button type="button" class={cx(button, secondary)} onclick={startEditing}>編集する</button>
       <form
         method="POST"
         action="/paints/{paint.id}?/delete"
@@ -246,7 +228,7 @@
         class={css({ display: "contents" })}
       >
         <button
-          class={cx(t.oln16, pill, css({ borderColor: "danger", color: "danger" }))}
+          class={cx(button, css({ bg: "fill", color: "danger" }))}
           onclick={(event) =>
             confirm(`${paint.code} ${paint.name} を削除しますか?`) || event.preventDefault()}
         >
