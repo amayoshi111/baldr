@@ -2,8 +2,7 @@
   import { getContext } from "svelte";
   import { css, cx } from "#styled-system/css";
   import { registerHref, type Row } from "#lib/match.ts";
-  import { center, t } from "#lib/ui.ts";
-  import Badge from "./Badge.svelte";
+  import { font } from "#lib/ui.ts";
   import Swatch from "./Swatch.svelte";
 
   // sub: 品番と色名の下に出す補足(メーカー・シリーズ)
@@ -13,61 +12,77 @@
 
   const line = css({
     display: "flex",
-    columnGap: "16px",
-    minH: "64px",
-    borderBottom: "1px solid token(colors.rule)",
+    alignItems: "center",
+    gap: "12px",
+    pl: "16px",
+    "&[aria-current=true]": { bg: "fill" },
+    // 区切りの最後の行は線を引かない(次の見出しの線と二重になる)
+    "&:last-child > span:last-child": { borderBottomWidth: "0" },
   });
-  const info = css({
+  // 区切り線は色見本の右から引く
+  const body = css({
     flex: "1",
     minW: "0",
     display: "flex",
-    flexDirection: "column",
-    justifyContent: "center",
-    gap: "4px",
-    py: "8px",
+    alignItems: "center",
+    gap: "12px",
+    minH: "64px",
+    py: "10px",
+    pr: "16px",
+    borderBottom: "1px solid token(colors.line)",
   });
-  const label = $derived(`${row.code} ${row.name} ${sub}`);
+  // 品番と色名の間の空白で折り返し、色名を語の途中で切らない
+  const title = css({
+    display: "block",
+    fontSize: "16px",
+    lineHeight: "1.5",
+    wordBreak: "keep-all",
+    overflowWrap: "anywhere",
+  });
+  const code = css({ fontWeight: "700", fontVariantNumeric: "tabular-nums", mr: "0.5em" });
+  // 本数は右端に単位つきで出す。2本以上は濃くして目に留める
+  const one = css({
+    flex: "none",
+    fontSize: "15px",
+    color: "sub",
+    fontVariantNumeric: "tabular-nums",
+  });
+  const many = css({
+    flex: "none",
+    fontSize: "15px",
+    fontWeight: "700",
+    fontVariantNumeric: "tabular-nums",
+  });
+  const register = css({
+    flex: "none",
+    display: "flex",
+    alignItems: "center",
+    h: "32px",
+    px: "12px",
+    rounded: "16px",
+    bg: "fill",
+    fontSize: "14px",
+    fontWeight: "600",
+  });
 </script>
 
-{#snippet body()}
-  <span
-    class={css({ display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: "8px" })}
-  >
-    <!-- 品番の無い塗料で、空の要素に列間が付いて色名がずれないようにする -->
-    {#if row.code}<span class={t.mono17}>{row.code}</span>{/if}<span class={t.dns17}
-      >{row.name}</span
-    >
-  </span>
-  {#if sub}<span class={cx(t.dns16, css({ color: "sub" }))}>{sub}</span>{/if}
+<a
+  href={row.id ? `/paints/${row.id}` : registerHref(row)}
+  aria-current={current ? "true" : undefined}
+  class={line}
+>
   <Swatch color={colorOf()(row)} />
-{/snippet}
-
-{#if row.id}
-  <a
-    href="/paints/{row.id}"
-    aria-label="{label} {row.quantity}本所有"
-    aria-current={current ? "true" : undefined}
-    class={cx(line, css({ "&[aria-current=true]": { bg: "#F2F2F2" } }))}
-  >
-    <Badge quantity={row.quantity} />
-    <span class={info}>{@render body()}</span>
-  </a>
-{:else}
-  <div class={line}>
-    <Badge quantity={0} />
-    <span class={info}>{@render body()}</span>
-    <span class={center}>
-      <a
-        href={registerHref(row)}
-        aria-label="{label}を登録"
-        class={cx(
-          t.oln16,
-          center,
-          css({ w: "64px", h: "44px", border: "2px solid token(colors.ink)", rounded: "22px" }),
-        )}
-      >
-        登録
-      </a>
+  <span class={body}>
+    <span class={css({ flex: "1", minW: "0" })}>
+      <span class={title}>
+        {#if row.code}<span class={code}>{row.code}</span>{/if}{row.name}
+      </span>
+      {#if sub}<span class={cx(font.sub, css({ display: "block" }))}>{sub}</span>{/if}
     </span>
-  </div>
-{/if}
+    {#if row.id}
+      <span class={row.quantity > 1 ? many : one}>{row.quantity}本</span>
+    {:else}
+      <span class={register}>登録</span>
+    {/if}
+  </span>
+</a>
