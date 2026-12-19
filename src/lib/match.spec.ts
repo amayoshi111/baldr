@@ -29,6 +29,8 @@ const catalog = [
 test("表記ゆれを吸収する", () => {
   expect(normalize("ＸＦ‐１")).toBe("xf1");
   expect(normalize(" xf 1 ")).toBe(normalize("XF-1"));
+  // ダッシュ(U+2013, U+2014)とマイナス記号(U+2212)
+  expect(normalize("XF–1 XF—1 XF−1")).toBe("xf1xf1xf1");
   expect(normalize("ふらっとぶらっく")).toBe(normalize("フラットブラック"));
 });
 
