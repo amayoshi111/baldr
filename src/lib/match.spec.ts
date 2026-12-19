@@ -111,6 +111,15 @@ test("品番の一部で検索: 持っていないが、入力を含む所有塗
   expect(result.partial.map((p) => p.code)).toEqual(["XF-16"]);
 });
 
+test("品番と色名を続けて入力しても、持っている", () => {
+  expect(match("XF-1 フラットブラック", paints, catalog).hits.map((p) => p.id)).toEqual([1]);
+  // 全角の空白で区切っても、順が逆でも同じ
+  expect(match("フラットブラック　ＸＦ－１", paints, catalog).hits.map((p) => p.id)).toEqual([1]);
+  // 品番が違えば、色名が合っていても当たらない
+  expect(match("XF-16 フラットブラック", paints, catalog).hits).toEqual([]);
+  expect(narrow("XF フラット", paints, catalog).map((p) => p.code)).toEqual(["XF-1", "XF-16"]);
+});
+
 test("入力しながらの絞り込みは、品番と色名の部分一致で所有塗料を残す", () => {
   expect(narrow("", paints, catalog)).toEqual(paints);
   expect(narrow("xf1", paints, catalog).map((p) => p.code)).toEqual(["XF-1", "XF-16"]);
