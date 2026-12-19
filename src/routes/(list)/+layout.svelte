@@ -5,7 +5,7 @@
   import { colorFinder } from "#lib/color.ts";
   import PaintRow from "#lib/components/PaintRow.svelte";
   import Swatch from "#lib/components/Swatch.svelte";
-  import { match, narrow, normalize, registerHref, type Row } from "#lib/match.ts";
+  import { codeOrder, match, narrow, normalize, registerHref, type Row } from "#lib/match.ts";
   import { center, hatch, heading, MAKERS, pill, solid, t } from "#lib/ui.ts";
   import { css, cx } from "#styled-system/css";
   import type { LayoutProps } from "./$types";
@@ -111,7 +111,7 @@
     // サーバーの並びは文字列順(XF-1, XF-10, XF-2)なので、検索結果と同じく品番の数字の大小で並べ直す
     for (const series of makers.values()) {
       for (const rows of series.values()) {
-        rows.sort((a, b) => a.code.localeCompare(b.code, "ja", { numeric: true }));
+        rows.sort((a, b) => codeOrder.compare(a.code, b.code));
       }
     }
     // シリーズの見出しの id は、目次から移動する先
@@ -393,6 +393,10 @@
           >
             もう一度検索する
           </button>
+          <!-- Access のログインが切れると、取り直しは何度やっても失敗する(ログイン画面への転送をブラウザが読めない)。読み込み直せばログインに進む -->
+          <p class={cx(t.std16, css({ color: "sub" }))}>
+            繰り返し失敗するときは、ページを読み込み直してください(ログインが切れていることがあります)
+          </p>
         </section>
       {:else if verdict && verdict.hits.length > 0}
         <section aria-label="判定" class={cx(verdictBox, solid)}>
@@ -454,6 +458,12 @@
           {#if verdict.partial.length}
             <p class={cx(t.std17, css({ mt: "8px" }))}>
               入力を含む所有塗料が{verdict.partial.length}種あります
+            </p>
+          {/if}
+          <!-- 公開データの色名は英語だけ。候補から登録した塗料は日本語の色名では見つからないので、色名での検索(数字が無い)には品番も試すよう伝える -->
+          {#if !/\d/.test(normalize(verdict.q))}
+            <p class={cx(t.std16, css({ color: "sub" }))}>
+              色名は登録したときの表記で探します。品番でも確かめてください
             </p>
           {/if}
         </section>
