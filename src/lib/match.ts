@@ -73,17 +73,22 @@ const codesByName = (q: string, catalog: string[][]) =>
       .map(([maker, , code]) => `${maker}\t${normalize(code)}`),
   );
 
+// ラベルのとおりに「XF-1 フラットブラック」と品番と色名を続けた入力は、全体では品番にも色名にも一致しないので、語ごとに比べる
+const words = (query: string) => query.split(/\s+/).map(normalize).filter(Boolean);
+
 // 入力しながらの絞り込み: 品番か色名に入力を含む所有塗料。
 // match の hits を必ず含む(ここで1件も残らなければ、手元の一覧では「持っていない」)
 export const narrow = <T extends Row>(query: string, paints: T[], catalog: string[][]): T[] => {
   const q = normalize(query);
   if (!q) return paints;
   const nameCodes = codesByName(q, catalog);
+  const ws = words(query);
   return paints.filter(
     (p) =>
       normalize(p.code).includes(q) ||
       normalize(p.name).includes(q) ||
-      nameCodes.has(`${p.maker}\t${normalize(p.code)}`),
+      nameCodes.has(`${p.maker}\t${normalize(p.code)}`) ||
+      ws.every((w) => normalize(p.code).includes(w) || normalize(p.name).includes(w)),
   );
 };
 
@@ -91,11 +96,13 @@ export const match = (query: string, paints: Row[], catalog: string[][]) => {
   const q = normalize(query);
   const master = unowned(paints, catalog);
   const nameCodes = codesByName(q, catalog);
+  const ws = words(query);
   const hits = paints.filter(
     (p) =>
       normalize(p.code) === q ||
       normalize(p.name).includes(q) ||
-      nameCodes.has(`${p.maker}\t${normalize(p.code)}`),
+      nameCodes.has(`${p.maker}\t${normalize(p.code)}`) ||
+      ws.every((w) => normalize(p.code) === w || normalize(p.name).includes(w)),
   );
   const hitCodes = new Set(hits.map((p) => normalize(p.code)).filter(Boolean));
   const sameCode = master.filter((row) => hitCodes.has(normalize(row.code)));
