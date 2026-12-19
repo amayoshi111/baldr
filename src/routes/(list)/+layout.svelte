@@ -393,6 +393,10 @@
           >
             もう一度検索する
           </button>
+          <!-- Access のログインが切れると、取り直しは何度やっても失敗する(ログイン画面への転送をブラウザが読めない)。読み込み直せばログインに進む -->
+          <p class={cx(t.std16, css({ color: "sub" }))}>
+            繰り返し失敗するときは、ページを読み込み直してください(ログインが切れていることがあります)
+          </p>
         </section>
       {:else if verdict && verdict.hits.length > 0}
         <section aria-label="判定" class={cx(verdictBox, solid)}>
