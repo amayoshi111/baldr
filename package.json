@@ -23,7 +23,7 @@
     "gen:catalog": "bun scripts/build-catalog.ts"
   },
   "devDependencies": {
-    "@ark-ui/svelte": "^5.25.2",
+    "@ark-ui/svelte": "^5.25.4",
     "@pandacss/dev": "^2.6.0",
     "@pandacss/preset-base": "^2.6.0",
     "@pandacss/preset-panda": "^2.6.0",
@@ -31,14 +31,14 @@
     "@sveltejs/adapter-cloudflare": "^10.0.0",
     "@sveltejs/kit": "^3.5.2",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
-    "cf": "^1.0.0",
-    "jose": "^6.3.0",
+    "cf": "^1.1.0",
+    "jose": "^6.3.1",
     "svelte": "^5.60.2",
     "svelte-check": "^4.7.9",
     "typescript": "^6.0.3",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
     "vite-plus": "1.9.0",
-    "wrangler": "^4.172.0"
+    "wrangler": "^4.173.1"
   },
   "overrides": {
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0"
