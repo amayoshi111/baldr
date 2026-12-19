@@ -33,13 +33,13 @@ export const unowned = (paints: Row[], catalog: string[][]): Row[] => {
     .filter((row) => !owned.has(key(row)));
 };
 
-// 品番が入力と一致するものを先頭に、残りは品番の順(XF-2 を XF-10 より前)に並べる
+// 品番の順(XF-2 を XF-10 より前)。比較のたびに作ると遅いので、1つを使い回す
+export const codeOrder = new Intl.Collator("ja", { numeric: true });
+
+// 品番が入力と一致するものを先頭に、残りは品番の順に並べる
 const byCode = (q: string) => (a: Row, b: Row) =>
   Number(normalize(b.code) === q) - Number(normalize(a.code) === q) ||
-  a.code.localeCompare(b.code, "ja", { numeric: true });
-
-// 品番の順(XF-2 を XF-10 より前)。比較のたびに作ると遅いので、1つを使い回す
-const codeOrder = new Intl.Collator("ja", { numeric: true });
+  codeOrder.compare(a.code, b.code);
 
 // 入力補完の絞り込み: 品番+色名の部分一致。品番が入力と一致する候補、次に入力で始まる候補(品番の順)を先に出す。
 // 並べ替えてから件数を切る(C1 が C110 などに押し出されて候補から消えないように)

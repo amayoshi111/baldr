@@ -5,7 +5,7 @@
   import { colorFinder } from "#lib/color.ts";
   import PaintRow from "#lib/components/PaintRow.svelte";
   import Swatch from "#lib/components/Swatch.svelte";
-  import { match, narrow, normalize, registerHref, type Row } from "#lib/match.ts";
+  import { codeOrder, match, narrow, normalize, registerHref, type Row } from "#lib/match.ts";
   import { center, hatch, heading, MAKERS, pill, solid, t } from "#lib/ui.ts";
   import { css, cx } from "#styled-system/css";
   import type { LayoutProps } from "./$types";
@@ -111,7 +111,7 @@
     // サーバーの並びは文字列順(XF-1, XF-10, XF-2)なので、検索結果と同じく品番の数字の大小で並べ直す
     for (const series of makers.values()) {
       for (const rows of series.values()) {
-        rows.sort((a, b) => a.code.localeCompare(b.code, "ja", { numeric: true }));
+        rows.sort((a, b) => codeOrder.compare(a.code, b.code));
       }
     }
     // シリーズの見出しの id は、目次から移動する先
