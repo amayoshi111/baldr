@@ -126,6 +126,12 @@ test("品番と色名を続けて入力しても、持っている", () => {
   expect(narrow("XF フラット", paints, catalog).map((p) => p.code)).toEqual(["XF-1", "XF-16"]);
 });
 
+test("品番と色名を続けて入力: 持っていなければ、品番が一致する登録候補を返す", () => {
+  const result = match("XF-7 フラットレッド", paints, catalog);
+  expect(result.hits).toEqual([]);
+  expect(result.candidates.map((r) => r.code)).toEqual(["XF-7"]);
+});
+
 test("入力しながらの絞り込みは、品番と色名の部分一致で所有塗料を残す", () => {
   expect(narrow("", paints, catalog)).toEqual(paints);
   expect(narrow("xf1", paints, catalog).map((p) => p.code)).toEqual(["XF-1", "XF-16"]);
