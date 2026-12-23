@@ -89,6 +89,7 @@ export const narrow = <T extends Row>(query: string, paints: T[], catalog: strin
       normalize(p.code).includes(q) ||
       normalize(p.name).includes(q) ||
       nameCodes.has(`${p.maker}\t${normalize(p.code)}`) ||
+      ws.includes(normalize(p.code)) ||
       ws.every((w) => normalize(p.code).includes(w) || normalize(p.name).includes(w)),
   );
 };
@@ -103,7 +104,9 @@ export const match = (query: string, paints: Row[], catalog: string[][]) => {
       normalize(p.code) === q ||
       normalize(p.name).includes(q) ||
       nameCodes.has(`${p.maker}\t${normalize(p.code)}`) ||
-      ws.every((w) => normalize(p.code) === w || normalize(p.name).includes(w)),
+      // 色名は日本語と英語で違うことがあるので、どれかの語が品番に一致すれば、ほかの語は問わない
+      ws.includes(normalize(p.code)) ||
+      ws.every((w) => normalize(p.name).includes(w)),
   );
   const hitCodes = new Set(hits.map((p) => normalize(p.code)).filter(Boolean));
   const sameCode = master.filter((row) => hitCodes.has(normalize(row.code)));
