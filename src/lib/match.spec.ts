@@ -117,8 +117,12 @@ test("品番と色名を続けて入力しても、持っている", () => {
   expect(match("XF-1 フラットブラック", paints, catalog).hits.map((p) => p.id)).toEqual([1]);
   // 全角の空白で区切っても、順が逆でも同じ
   expect(match("フラットブラック　ＸＦ－１", paints, catalog).hits.map((p) => p.id)).toEqual([1]);
-  // 品番が違えば、色名が合っていても当たらない
-  expect(match("XF-16 フラットブラック", paints, catalog).hits).toEqual([]);
+  // 品番が一致すれば、ほかの語が色名に無くても当たる(色名を英語で打った、メーカー名を付けた)
+  expect(match("XF-1 flat black", paints, catalog).hits.map((p) => p.id)).toEqual([1]);
+  expect(match("タミヤ XF-1", paints, catalog).hits.map((p) => p.id)).toEqual([1]);
+  expect(narrow("タミヤ XF-1", paints, catalog).map((p) => p.id)).toEqual([1]);
+  // 色名だけが合う XF-1 には当たらず、品番が一致する XF-16 に当たる
+  expect(match("XF-16 フラットブラック", paints, catalog).hits.map((p) => p.id)).toEqual([2]);
   expect(narrow("XF フラット", paints, catalog).map((p) => p.code)).toEqual(["XF-1", "XF-16"]);
 });
 
