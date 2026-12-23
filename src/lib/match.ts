@@ -119,7 +119,7 @@ export const match = (query: string, paints: Row[], catalog: string[][]) => {
   const candidates = master
     .filter((row) => {
       const code = normalize(row.code);
-      return code.startsWith(q) || normalize(row.name).includes(q);
+      return code.startsWith(q) || normalize(row.name).includes(q) || ws.includes(code);
     })
     .sort(byCode(q));
   return {
