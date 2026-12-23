@@ -77,7 +77,7 @@ const codesByName = (q: string, catalog: string[][]) =>
 // ラベルのとおりに「XF-1 フラットブラック」と品番と色名を続けた入力は、全体では品番にも色名にも一致しないので、語ごとに比べる
 const words = (query: string) => query.split(/\s+/).map(normalize).filter(Boolean);
 
-// 入力しながらの絞り込み: 品番か色名に入力を含む所有塗料。
+// 入力しながらの絞り込み: 入力のどの語も、品番か色名に含む所有塗料。
 // match の hits を必ず含む(ここで1件も残らなければ、手元の一覧では「持っていない」)
 export const narrow = <T extends Row>(query: string, paints: T[], catalog: string[][]): T[] => {
   const q = normalize(query);
@@ -86,8 +86,6 @@ export const narrow = <T extends Row>(query: string, paints: T[], catalog: strin
   const ws = words(query);
   return paints.filter(
     (p) =>
-      normalize(p.code).includes(q) ||
-      normalize(p.name).includes(q) ||
       nameCodes.has(`${p.maker}\t${normalize(p.code)}`) ||
       ws.includes(normalize(p.code)) ||
       ws.every((w) => normalize(p.code).includes(w) || normalize(p.name).includes(w)),
@@ -102,7 +100,6 @@ export const match = (query: string, paints: Row[], catalog: string[][]) => {
   const hits = paints.filter(
     (p) =>
       normalize(p.code) === q ||
-      normalize(p.name).includes(q) ||
       nameCodes.has(`${p.maker}\t${normalize(p.code)}`) ||
       // 色名は日本語と英語で違うことがあるので、どれかの語が品番に一致すれば、ほかの語は問わない
       ws.includes(normalize(p.code)) ||
