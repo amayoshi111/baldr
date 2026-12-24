@@ -29,6 +29,8 @@ const catalog = [
 test("表記ゆれを吸収する", () => {
   expect(normalize("ＸＦ‐１")).toBe("xf1");
   expect(normalize(" xf 1 ")).toBe(normalize("XF-1"));
+  // ダッシュ(U+2013, U+2014, U+2015)とマイナス記号(U+2212)
+  expect(normalize("XF–1 XF—1 XF―1 XF−1")).toBe("xf1xf1xf1xf1");
   expect(normalize("ふらっとぶらっく")).toBe(normalize("フラットブラック"));
 });
 
@@ -109,6 +111,25 @@ test("品番の一部で検索: 持っていないが、入力を含む所有塗
   const result = match("16", paints, catalog);
   expect(result.hits).toEqual([]);
   expect(result.partial.map((p) => p.code)).toEqual(["XF-16"]);
+});
+
+test("品番と色名を続けて入力しても、持っている", () => {
+  expect(match("XF-1 フラットブラック", paints, catalog).hits.map((p) => p.id)).toEqual([1]);
+  // 全角の空白で区切っても、順が逆でも同じ
+  expect(match("フラットブラック　ＸＦ－１", paints, catalog).hits.map((p) => p.id)).toEqual([1]);
+  // 品番が一致すれば、ほかの語が色名に無くても当たる(色名を英語で打った、メーカー名を付けた)
+  expect(match("XF-1 flat black", paints, catalog).hits.map((p) => p.id)).toEqual([1]);
+  expect(match("タミヤ XF-1", paints, catalog).hits.map((p) => p.id)).toEqual([1]);
+  expect(narrow("タミヤ XF-1", paints, catalog).map((p) => p.id)).toEqual([1]);
+  // 色名だけが合う XF-1 には当たらず、品番が一致する XF-16 に当たる
+  expect(match("XF-16 フラットブラック", paints, catalog).hits.map((p) => p.id)).toEqual([2]);
+  expect(narrow("XF フラット", paints, catalog).map((p) => p.code)).toEqual(["XF-1", "XF-16"]);
+});
+
+test("品番と色名を続けて入力: 持っていなければ、品番が一致する登録候補を返す", () => {
+  const result = match("XF-7 フラットレッド", paints, catalog);
+  expect(result.hits).toEqual([]);
+  expect(result.candidates.map((r) => r.code)).toEqual(["XF-7"]);
 });
 
 test("入力しながらの絞り込みは、品番と色名の部分一致で所有塗料を残す", () => {

@@ -11,12 +11,13 @@ export type Row = {
   color?: string;
 };
 
-// 表記ゆれを吸収する: 全角半角・大文字小文字・空白・ハイフン・中黒・ピリオド・ひらがなとカタカナ
+// 表記ゆれを吸収する: 全角半角・大文字小文字・空白・ハイフン・中黒・ピリオド・ひらがなとカタカナ。
+// 日本語入力の変換で入るダッシュ(U+2013, U+2014, U+2015)とマイナス記号(U+2212)も、ハイフンと同じに扱う
 export const normalize = (text: string) =>
   text
     .normalize("NFKC")
     .toLowerCase()
-    .replace(/[\s\-‐ー・.]/g, "")
+    .replace(/[\s\-‐–—―−ー・.]/g, "")
     // ひらがなはカタカナに寄せる(変換前の「ふらっと」を、カタカナの色名「フラット」に一致させる)
     .replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
 
@@ -32,13 +33,13 @@ export const unowned = (paints: Row[], catalog: string[][]): Row[] => {
     .filter((row) => !owned.has(key(row)));
 };
 
-// 品番が入力と一致するものを先頭に、残りは品番の順(XF-2 を XF-10 より前)に並べる
+// 品番の順(XF-2 を XF-10 より前)。比較のたびに作ると遅いので、1つを使い回す
+export const codeOrder = new Intl.Collator("ja", { numeric: true });
+
+// 品番が入力と一致するものを先頭に、残りは品番の順に並べる
 const byCode = (q: string) => (a: Row, b: Row) =>
   Number(normalize(b.code) === q) - Number(normalize(a.code) === q) ||
-  a.code.localeCompare(b.code, "ja", { numeric: true });
-
-// 品番の順(XF-2 を XF-10 より前)。比較のたびに作ると遅いので、1つを使い回す
-const codeOrder = new Intl.Collator("ja", { numeric: true });
+  codeOrder.compare(a.code, b.code);
 
 // 入力補完の絞り込み: 品番+色名の部分一致。品番が入力と一致する候補、次に入力で始まる候補(品番の順)を先に出す。
 // 並べ替えてから件数を切る(C1 が C110 などに押し出されて候補から消えないように)
@@ -73,17 +74,21 @@ const codesByName = (q: string, catalog: string[][]) =>
       .map(([maker, , code]) => `${maker}\t${normalize(code)}`),
   );
 
-// 入力しながらの絞り込み: 品番か色名に入力を含む所有塗料。
+// ラベルのとおりに「XF-1 フラットブラック」と品番と色名を続けた入力は、全体では品番にも色名にも一致しないので、語ごとに比べる
+const words = (query: string) => query.split(/\s+/).map(normalize).filter(Boolean);
+
+// 入力しながらの絞り込み: 入力のどの語も、品番か色名に含む所有塗料。
 // match の hits を必ず含む(ここで1件も残らなければ、手元の一覧では「持っていない」)
 export const narrow = <T extends Row>(query: string, paints: T[], catalog: string[][]): T[] => {
   const q = normalize(query);
   if (!q) return paints;
   const nameCodes = codesByName(q, catalog);
+  const ws = words(query);
   return paints.filter(
     (p) =>
-      normalize(p.code).includes(q) ||
-      normalize(p.name).includes(q) ||
-      nameCodes.has(`${p.maker}\t${normalize(p.code)}`),
+      nameCodes.has(`${p.maker}\t${normalize(p.code)}`) ||
+      ws.includes(normalize(p.code)) ||
+      ws.every((w) => normalize(p.code).includes(w) || normalize(p.name).includes(w)),
   );
 };
 
@@ -91,11 +96,14 @@ export const match = (query: string, paints: Row[], catalog: string[][]) => {
   const q = normalize(query);
   const master = unowned(paints, catalog);
   const nameCodes = codesByName(q, catalog);
+  const ws = words(query);
   const hits = paints.filter(
     (p) =>
       normalize(p.code) === q ||
-      normalize(p.name).includes(q) ||
-      nameCodes.has(`${p.maker}\t${normalize(p.code)}`),
+      nameCodes.has(`${p.maker}\t${normalize(p.code)}`) ||
+      // 色名は日本語と英語で違うことがあるので、どれかの語が品番に一致すれば、ほかの語は問わない
+      ws.includes(normalize(p.code)) ||
+      ws.every((w) => normalize(p.name).includes(w)),
   );
   const hitCodes = new Set(hits.map((p) => normalize(p.code)).filter(Boolean));
   const sameCode = master.filter((row) => hitCodes.has(normalize(row.code)));
@@ -108,7 +116,7 @@ export const match = (query: string, paints: Row[], catalog: string[][]) => {
   const candidates = master
     .filter((row) => {
       const code = normalize(row.code);
-      return code.startsWith(q) || normalize(row.name).includes(q);
+      return code.startsWith(q) || normalize(row.name).includes(q) || ws.includes(code);
     })
     .sort(byCode(q));
   return {
