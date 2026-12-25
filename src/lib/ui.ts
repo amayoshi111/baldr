@@ -113,6 +113,8 @@ export const sectionHead = css({
   // 長いシリーズ名は、語の途中ではなく空白で折り返す
   wordBreak: "keep-all",
   overflowWrap: "anywhere",
+  // 768px 以上は、塗料の行と同じ余白にして、文字の左右の端を行にそろえる
+  md: { px: "8px" },
 });
 
 // 登録画面のボタンと一覧の絞り込みに、この順で並べる。名前は各社が名乗る社名(法人格は省く)。

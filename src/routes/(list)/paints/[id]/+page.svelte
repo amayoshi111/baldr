@@ -74,11 +74,19 @@
     flexDirection: "column",
     gap: "28px",
     p: "8px 16px 40px",
-    // 左のメニューと上端をそろえる
-    md: { pt: "24px" },
+    // 768px 以上は、一覧のレイアウトがこのページをダイアログで出す
+    "dialog:modal &": { p: "20px 24px 24px" },
   })}
 >
-  <div class={css({ display: "flex", flexDirection: "column", gap: "4px" })}>
+  <div
+    class={css({
+      display: "flex",
+      flexDirection: "column",
+      gap: "4px",
+      // ダイアログの右上には、閉じるボタンがある
+      "dialog:modal &": { pr: "44px" },
+    })}
+  >
     <p class={font.sub}>{[paint.maker, paint.series].filter(Boolean).join("・")}</p>
     <h1 class={css({ display: "flex", flexDirection: "column", overflowWrap: "anywhere" })}>
       {#if paint.code}<span

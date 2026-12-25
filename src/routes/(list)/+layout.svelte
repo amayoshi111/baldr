@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, setContext, untrack } from "svelte";
-  import { afterNavigate, beforeNavigate } from "$app/navigation";
+  import { MediaQuery } from "svelte/reactivity";
+  import { afterNavigate, beforeNavigate, goto } from "$app/navigation";
   import { page } from "$app/state";
   import { colorFinder } from "#lib/color.ts";
   import PaintRow from "#lib/components/PaintRow.svelte";
@@ -150,7 +151,7 @@
       })),
     }));
   });
-  const sections = $derived(groups.flatMap((g) => g.series.map((s) => ({ ...s, maker: g.name }))));
+  const sections = $derived(groups.flatMap((g) => g.series));
 
   // 目次の現在地: 検索欄のすぐ下にあるシリーズ
   let here = $state("");
@@ -178,16 +179,41 @@
   const onDetail = $derived(page.route.id?.endsWith("[id]") ?? false);
   const currentId = $derived(onDetail ? Number(page.params.id) : null);
 
+  // Panda CSS の md と同じ境(768px)。これ以上の幅では、一覧を複数列に並べ、詳細を一覧に重ねて出す
+  const wide = new MediaQuery("(min-width: 48rem)");
+  // 詳細の入れ物。768px 以上はモーダルで開き、それより狭い画面ではページの一部として出す
+  let sheet = $state<HTMLDialogElement>();
+  $effect(() => {
+    const modal = wide.current;
+    // 画面の幅が境をまたいだときも、いったん閉じて出し方を切り替える
+    sheet?.close();
+    if (!onDetail) return;
+    if (modal) sheet?.showModal();
+    // show() は中の先頭のリンクへフォーカスを移すので、属性で開く
+    else sheet?.setAttribute("open", "");
+  });
+  // Esc や枠の外で閉じるときは、一覧へ移動する(ダイアログは、移動の後に上の $effect が閉じる)
+  const leave = (event?: Event) => {
+    event?.preventDefault();
+    goto("/");
+  };
+
   // 塗料を開いたり閉じたりするたびに一覧が先頭へ戻らないよう、移動の前の位置を控えて戻す。
   // モバイルで詳細を開いている間は一覧が隠れているので、詳細は先頭から見せる
   let listY = 0;
-  const listShown = () => !onDetail || matchMedia("(min-width: 768px)").matches;
+  const listShown = () => !onDetail || wide.current;
   beforeNavigate(() => {
     if (listShown()) listY = scrollY;
   });
-  afterNavigate(({ type }) => {
+  afterNavigate(({ type, from }) => {
     // 戻る・進むは SvelteKit が位置を戻す。ここで上書きすると、登録画面から戻ったときに先頭へ飛ぶ
     if (type !== "enter" && type !== "popstate" && listShown()) scrollTo(0, listY);
+    // ダイアログを閉じたら、開いた行へフォーカスを戻す(SvelteKit は移動のたびにフォーカスを外す)
+    if (wide.current && !onDetail && from?.params?.id) {
+      document
+        .querySelector<HTMLElement>(`a[href="/paints/${from.params.id}"]`)
+        ?.focus({ preventScroll: true });
+    }
   });
 
   const wordmark = css({ fontSize: "20px", lineHeight: "1.3", fontWeight: "800" });
@@ -239,6 +265,17 @@
     cursor: "pointer",
   });
   const strongHead = css({ color: "ink", fontWeight: "700" });
+  // 768px 以上のメーカーの見出し。行の高さを整数にして、見出しの線を画素の境に合わせる(17px の 1.5 倍は 25.5px)
+  const makerHead = css({ fontSize: "17px", lineHeight: "26px", fontWeight: "700", color: "ink" });
+  // 768px 以上: 検索欄と検索結果を、中央の同じ列に置く
+  const frame = css({
+    md: {
+      display: "grid",
+      gridTemplateColumns: "minmax(160px, 1fr) minmax(320px, 560px) minmax(160px, 1fr)",
+      columnGap: "16px",
+      px: "32px",
+    },
+  });
 </script>
 
 {#snippet plus()}
@@ -270,73 +307,10 @@
 <svelte:head><title>baldr</title></svelte:head>
 <svelte:window onscroll={locate} />
 
-<div
-  class={css({
-    md: { display: "grid", gridTemplateColumns: "240px minmax(0, 1fr) 384px", alignItems: "start" },
-  })}
->
-  <!-- デスクトップ: 左のメニュー -->
-  <nav
-    aria-label="メニュー"
-    class={css({
-      hideBelow: "md",
-      position: "sticky",
-      top: "0",
-      // シリーズが並ぶと画面より背が高くなるので、メニューの中で送れるようにする(中身は縮めない)
-      maxH: "100dvh",
-      overflowY: "auto",
-      "& > *": { flexShrink: "0" },
-      p: "20px 12px 32px",
-      display: "flex",
-      flexDirection: "column",
-      gap: "20px",
-    })}
-  >
-    <div class={css({ px: "12px" })}>
-      <div class={wordmark}>baldr</div>
-      <div class={cx(font.sub, font.num)}>{tally(data.paints)}</div>
-    </div>
-    <a href="/register" class={cx(button, primary)}>{@render plus()}塗料を登録</a>
-    <div
-      role="group"
-      aria-labelledby="nav-maker"
-      class={css({ display: "flex", flexDirection: "column", gap: "2px" })}
-    >
-      <h2 id="nav-maker" class={cx(font.sub, css({ px: "12px", pb: "4px" }))}>メーカー</h2>
-      {#each [null, ...makers] as name (name ?? "")}
-        <button
-          type="button"
-          aria-pressed={maker === name}
-          onclick={() => (maker = name)}
-          class={navItem}
-        >
-          <span>{name ?? "すべて"}</span>
-          <span class={cx(font.num, css({ color: "sub", fontWeight: "400" }))}>{kinds(name)}</span>
-        </button>
-        <!-- 選んだメーカーの下にシリーズを並べ、押すとその見出しへ移動する(検索中は見出しが無いので出さない) -->
-        {#if name && maker === name && !searching}
-          {#each groups[0]?.series ?? [] as s (s.id)}
-            <button
-              type="button"
-              aria-current={s.id === here ? "true" : undefined}
-              onclick={() => jump(s.id)}
-              class={navSeries}
-            >
-              {s.name || "シリーズなし"}
-            </button>
-          {/each}
-        {/if}
-      {/each}
-    </div>
-  </nav>
-
+<!-- 幅は 1440px まで。340px 以上の列が3つ入る幅で、それより広い画面では中央に置く -->
+<div class={css({ maxW: "1440px", mx: "auto" })}>
   <!-- 一覧と検索。モバイルで詳細を開いている間は隠す -->
-  <div
-    class={cx(
-      css({ md: { minH: "100dvh", borderInline: "1px solid token(colors.line)" } }),
-      onDetail && css({ hideBelow: "md" }),
-    )}
-  >
+  <div class={cx(onDetail && css({ hideBelow: "md" }))}>
     <header
       bind:this={head}
       class={css({
@@ -356,20 +330,28 @@
       <a href="/register" class={cx(compactButton, primary)}>{@render plus()}塗料を登録</a>
     </header>
 
-    <!-- 検索欄は上端に固定する。キーボードが出ても、結果は欄のすぐ下に並ぶ -->
+    <!-- 検索欄は上端に固定する。キーボードが出ても、結果は欄のすぐ下に並ぶ。768px 以上は、左に名前と件数、右に登録のボタンを並べる -->
     <div
-      class={css({
-        position: "sticky",
-        top: "0",
-        zIndex: "2",
-        display: "flex",
-        gap: "8px",
-        h: "64px",
-        px: "16px",
-        py: "8px",
-        bg: "paper",
-      })}
+      class={cx(
+        css({
+          position: "sticky",
+          top: "0",
+          zIndex: "2",
+          display: "flex",
+          gap: "8px",
+          h: "64px",
+          px: "16px",
+          py: "8px",
+          bg: "paper",
+          md: { alignItems: "center" },
+        }),
+        frame,
+      )}
     >
+      <div class={css({ hideBelow: "md", display: "flex", alignItems: "baseline", gap: "8px" })}>
+        <span class={wordmark}>baldr</span>
+        <span class={cx(font.sub, font.num)}>{tally(data.paints)}</span>
+      </div>
       <form
         role="search"
         onsubmit={check}
@@ -430,6 +412,9 @@
           目次
         </button>
       {/if}
+      <a href="/register" class={cx(button, primary, css({ hideBelow: "md", justifySelf: "end" }))}
+        >{@render plus()}塗料を登録</a
+      >
     </div>
 
     {#if !searching}
@@ -438,13 +423,13 @@
           role="group"
           aria-label="メーカーで絞り込む"
           class={css({
-            hideFrom: "md",
             display: "flex",
             flexWrap: "wrap",
             gap: "8px",
             px: "16px",
             pt: "4px",
             pb: "8px",
+            md: { px: "32px" },
           })}
         >
           {#each [null, ...makers] as name (name ?? "")}
@@ -461,97 +446,196 @@
           {/each}
         </div>
       {/if}
-      <main class={css({ minH: "calc(100dvh - 64px)", pb: "32px" })}>
-        {#each sections as s (s.id)}
-          <!-- 目次から移動したとき、上端に固定した検索欄の下に見出しが来るようにする -->
-          <section id={s.id} data-series class={css({ scrollMarginTop: "64px" })}>
-            <h2 class={sectionHead}>
-              <span
-                >{s.maker}{#if s.name}・<span class={strongHead}>{s.name}</span>{/if}</span
-              >
+      <!-- 高さの下限は、モバイルでヘッダーを画面外へ送るためのもの。768px 以上では、塗料が少ないときに余分に送れてしまうので外す -->
+      <main
+        class={css({
+          minH: "calc(100dvh - 64px)",
+          pb: "32px",
+          md: { minH: "0", px: "24px" },
+        })}
+      >
+        {#each groups as g (g.name)}
+          <!-- 768px 以上は、メーカーごとに見出しを1つ出し、シリーズをまたいで行を複数列に並べる。
+               シリーズで区切ると、列が埋まらない段がシリーズごとにできる。シリーズ名は各行に出す -->
+          <div class={css({ md: { pb: "24px" } })}>
+            <h2 class={cx(sectionHead, css({ hideBelow: "md" }))}>
+              <span class={makerHead}>{g.name}</span>
+              <span class={font.num}>{tally(g.series.flatMap((s) => s.rows))}</span>
             </h2>
-            {#each s.rows as row (row.id)}<PaintRow {row} current={row.id === currentId} />{/each}
-          </section>
+            <div
+              class={css({
+                md: {
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))",
+                  columnGap: "32px",
+                },
+              })}
+            >
+              {#each g.series as s (s.id)}
+                <!-- 目次から移動したとき、上端に固定した検索欄の下に見出しが来るようにする -->
+                <section
+                  id={s.id}
+                  data-series
+                  class={css({ scrollMarginTop: "64px", md: { display: "contents" } })}
+                >
+                  <h2 class={cx(sectionHead, css({ hideFrom: "md" }))}>
+                    <span
+                      >{g.name}{#if s.name}・<span class={strongHead}>{s.name}</span>{/if}</span
+                    >
+                  </h2>
+                  {#each s.rows as row (row.id)}<PaintRow
+                      {row}
+                      sub={s.name}
+                      wideOnly
+                      current={row.id === currentId}
+                    />{/each}
+                </section>
+              {/each}
+            </div>
+          </div>
         {:else}
-          <p class={cx(font.body, css({ p: "24px 16px", color: "sub" }))}>
+          <p class={cx(font.body, css({ p: "24px 16px", color: "sub", md: { px: "8px" } }))}>
             {maker ? `${maker}の塗料は登録されていません。` : "まだ塗料が登録されていません。"}
           </p>
         {/each}
       </main>
     {:else}
-      <main class={css({ minH: "calc(100dvh - 64px)", pb: "32px" })}>
-        <!-- 差し込まれた要素は読み上げられないことがあるため、常にある要素を読み上げ対象にする -->
-        <div aria-live="polite">
-          {#if verdict?.unknown}
-            <div
-              role="alert"
-              class={css({ display: "flex", alignItems: "center", gap: "12px", p: "12px 16px" })}
-            >
-              <p class={cx(font.body, css({ flex: "1", color: "danger" }))}>
-                通信できず、持っていない塗料を確かめられません
+      <main class={cx(css({ minH: "calc(100dvh - 64px)", pb: "32px" }), frame)}>
+        <!-- 768px 以上は、検索欄と同じ列に結果を並べる -->
+        <div class={css({ minW: "0", md: { gridColumn: "2" } })}>
+          <!-- 差し込まれた要素は読み上げられないことがあるため、常にある要素を読み上げ対象にする -->
+          <div aria-live="polite">
+            {#if verdict?.unknown}
+              <div
+                role="alert"
+                class={css({
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "12px",
+                  p: "12px 16px",
+                  md: { px: "8px" },
+                })}
+              >
+                <p class={cx(font.body, css({ flex: "1", color: "danger" }))}>
+                  通信できず、持っていない塗料を確かめられません
+                </p>
+                <button
+                  type="button"
+                  class={cx(compactButton, secondary)}
+                  onclick={() => check()}
+                  disabled={checking}>もう一度</button
+                >
+              </div>
+            {:else if !owned.length}
+              <p class={cx(font.body, css({ p: "16px", md: { px: "8px" } }))}>
+                {fresh ? `「${fresh.q}」に一致する塗料は持っていません` : "確認中…"}
               </p>
-              <button
-                type="button"
-                class={cx(compactButton, secondary)}
-                onclick={() => check()}
-                disabled={checking}>もう一度</button
+            {/if}
+          </div>
+          {#if owned.length}
+            <section>
+              <h2 class={sectionHead}>
+                <span class={strongHead}>持っている</span><span class={font.num}
+                  >{tally(owned)}</span
+                >
+              </h2>
+              {#each owned as row (row.id)}<PaintRow
+                  {row}
+                  sub={sub(row)}
+                  current={row.id === currentId}
+                />{/each}
+            </section>
+          {/if}
+          {#if notOwned.length}
+            <section>
+              <h2 class={sectionHead}>
+                <span class={strongHead}>持っていない</span><span class={font.num}
+                  >{notOwned.length}種</span
+                >
+              </h2>
+              {#each notOwned.slice(0, 20) as row (row)}<PaintRow {row} sub={sub(row)} />{/each}
+              {#if notOwned.length > 20}
+                <p class={cx(font.sub, css({ p: "12px 16px", md: { px: "8px" } }))}>
+                  ほか{notOwned.length - 20}種
+                </p>
+              {/if}
+            </section>
+          {/if}
+          {#if fresh}
+            <div class={css({ p: "24px 16px", md: { px: "0" } })}>
+              <a
+                href={registerHref({ name: fresh.q })}
+                class={cx(button, secondary, css({ w: "full" }))}
+                >{@render plus()}「{fresh.q}」を手入力で登録</a
               >
             </div>
-          {:else if !owned.length}
-            <p class={cx(font.body, css({ p: "16px" }))}>
-              {fresh ? `「${fresh.q}」に一致する塗料は持っていません` : "確認中…"}
-            </p>
           {/if}
         </div>
-        {#if owned.length}
-          <section>
-            <h2 class={sectionHead}>
-              <span class={strongHead}>持っている</span><span class={font.num}>{tally(owned)}</span>
-            </h2>
-            {#each owned as row (row.id)}<PaintRow
-                {row}
-                sub={sub(row)}
-                current={row.id === currentId}
-              />{/each}
-          </section>
-        {/if}
-        {#if notOwned.length}
-          <section>
-            <h2 class={sectionHead}>
-              <span class={strongHead}>持っていない</span><span class={font.num}
-                >{notOwned.length}種</span
-              >
-            </h2>
-            {#each notOwned.slice(0, 20) as row (row)}<PaintRow {row} sub={sub(row)} />{/each}
-            {#if notOwned.length > 20}
-              <p class={cx(font.sub, css({ p: "12px 16px" }))}>ほか{notOwned.length - 20}種</p>
-            {/if}
-          </section>
-        {/if}
-        {#if fresh}
-          <div class={css({ p: "24px 16px" })}>
-            <a
-              href={registerHref({ name: fresh.q })}
-              class={cx(button, secondary, css({ w: "full" }))}
-              >{@render plus()}「{fresh.q}」を手入力で登録</a
-            >
-          </div>
-        {/if}
       </main>
     {/if}
   </div>
 
-  <!-- 詳細。モバイルでは全画面、デスクトップでは右の列 -->
-  <aside
+  <!-- 詳細。モバイルでは全画面のページ、768px 以上では一覧に重ねるダイアログ(開き方は上の $effect) -->
+  <dialog
+    bind:this={sheet}
     aria-label="選択中の塗料"
-    class={cx(
-      // 編集中は画面より背が高くなる。固定したままでは下のボタンに届かないので、列の中で送れるようにする
-      css({ md: { position: "sticky", top: "0", maxH: "100dvh", overflowY: "auto" } }),
-      !onDetail && css({ hideBelow: "md" }),
-    )}
+    oncancel={leave}
+    onpointerdown={(event) =>
+      // 枠の外を押したら閉じる。右端の 16px はスクロールバーの場所なので、押しても閉じない(編集中の入力が消える)
+      wide.current && event.target === sheet && event.clientX < sheet.clientWidth - 16 && leave()}
+    class={css({
+      // モバイル: ページの一部として流し込む(dialog の既定の位置と幅、余白を外す)
+      position: "static",
+      w: "full",
+      maxW: "none",
+      m: "0",
+      p: "0",
+      bg: "paper",
+      color: "ink",
+      // 768px 以上: 画面全体を覆い、中の枠を上から 96px に置く
+      "&:modal": {
+        position: "fixed",
+        inset: "0",
+        h: "full",
+        maxH: "none",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        p: "32px 16px",
+        bg: "transparent",
+        // 編集中は画面より背が高くなるので、ダイアログの中で送れるようにする
+        overflowY: "auto",
+        overscrollBehavior: "contain",
+        // 画面が低いときは、下のボタンまで収まるよう、枠の上の空きを 32px まで詰める
+        _before: { content: '""', flex: "0 1 64px" },
+        _backdrop: { bg: "rgba(0, 0, 0, 0.4)" },
+      },
+    })}
   >
-    {@render children()}
-  </aside>
+    <div
+      class={css({
+        "dialog:modal > &": {
+          position: "relative",
+          flex: "none",
+          w: "full",
+          maxW: "440px",
+          bg: "paper",
+          rounded: "20px",
+        },
+      })}
+    >
+      {#if wide.current}
+        <a
+          href="/"
+          aria-label="閉じる"
+          class={cx(iconButton, css({ position: "absolute", top: "12px", right: "16px" }))}
+        >
+          {@render cross()}
+        </a>
+      {/if}
+      {@render children()}
+    </div>
+  </dialog>
 
   <!-- モバイル: 目次。シリーズを押すと、その見出しへ移動する -->
   <dialog
