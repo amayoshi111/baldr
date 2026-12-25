@@ -217,34 +217,6 @@
   });
 
   const wordmark = css({ fontSize: "20px", lineHeight: "1.3", fontWeight: "800" });
-  const navItem = css({
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: "8px",
-    minH: "40px",
-    px: "12px",
-    rounded: "10px",
-    fontSize: "15px",
-    textAlign: "left",
-    cursor: "pointer",
-    _hover: { bg: "fill" },
-    _pressed: { bg: "fill", fontWeight: "700" },
-  });
-  const navSeries = css({
-    minH: "36px",
-    py: "8px",
-    pl: "24px",
-    pr: "12px",
-    rounded: "10px",
-    fontSize: "14px",
-    lineHeight: "1.4",
-    color: "sub",
-    textAlign: "left",
-    cursor: "pointer",
-    _hover: { bg: "fill" },
-    "&[aria-current=true]": { color: "ink", fontWeight: "700" },
-  });
   const searchInput = css({
     w: "full",
     h: "48px",
