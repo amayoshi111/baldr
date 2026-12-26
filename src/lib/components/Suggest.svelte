@@ -106,9 +106,9 @@
 >
   <div class={labelRow}>
     <Combobox.Label class={t.std17}>{label}</Combobox.Label>
-    <span class={cx(t.std16, required ? mustMark : optionalMark)}
-      >{required ? "※必須" : "任意"}</span
-    >
+    <span class={cx(t.std16, required ? mustMark : optionalMark)}>
+      {required ? "※必須" : "任意"}
+    </span>
   </div>
   <Combobox.Control class={css({ display: "flex" })}>
     <Combobox.Input autocomplete="off" class={openLabel ? beforeOpen : field} />
@@ -138,8 +138,10 @@
           fill="none"
           stroke="currentColor"
           stroke-width="2.5"
-          aria-hidden="true"><path d="M5 9l7 7 7-7"></path></svg
+          aria-hidden="true"
         >
+          <path d="M5 9l7 7 7-7"></path>
+        </svg>
       </Combobox.Trigger>
     {/if}
   </Combobox.Control>
@@ -180,8 +182,9 @@
             {#if option.code}<span class={t.mono17}>{option.code}</span>{/if}
             <Combobox.ItemText class={t.dns17}>{option.text}</Combobox.ItemText>
           </span>
-          {#if option.detail}<span class={cx(t.dns16, css({ color: "sub" }))}>{option.detail}</span
-            >{/if}
+          {#if option.detail}<span class={cx(t.dns16, css({ color: "sub" }))}>
+              {option.detail}
+            </span>{/if}
         </span>
       </Combobox.Item>
     {/each}

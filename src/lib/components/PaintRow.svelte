@@ -34,9 +34,9 @@
     class={css({ display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: "8px" })}
   >
     <!-- 品番の無い塗料で、空の要素に列間が付いて色名がずれないようにする -->
-    {#if row.code}<span class={t.mono17}>{row.code}</span>{/if}<span class={t.dns17}
-      >{row.name}</span
-    >
+    {#if row.code}<span class={t.mono17}>{row.code}</span>{/if}<span class={t.dns17}>
+      {row.name}
+    </span>
   </span>
   {#if sub}<span class={cx(t.dns16, css({ color: "sub" }))}>{sub}</span>{/if}
   <Swatch color={colorOf()(row)} />

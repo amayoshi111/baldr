@@ -85,9 +85,9 @@
     use:enhance={submit()}
     class={css({ display: "flex", alignItems: "center", gap: "16px" })}
   >
-    <output class={css({ flex: "1" })}
-      ><span class={t.dsp64}>{paint.quantity}</span><span class={t.std28}>本</span></output
-    >
+    <output class={css({ flex: "1" })}>
+      <span class={t.dsp64}>{paint.quantity}</span><span class={t.std28}>本</span>
+    </output>
     <button
       name="change"
       value="-1"
@@ -102,8 +102,10 @@
         fill="none"
         stroke="currentColor"
         stroke-width="2.5"
-        aria-hidden="true"><path d="M5 12h14"></path></svg
+        aria-hidden="true"
       >
+        <path d="M5 12h14"></path>
+      </svg>
     </button>
     <button
       name="change"
@@ -119,8 +121,10 @@
         fill="none"
         stroke="currentColor"
         stroke-width="2.5"
-        aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg
+        aria-hidden="true"
       >
+        <path d="M12 5v14M5 12h14"></path>
+      </svg>
     </button>
   </form>
 </section>
@@ -137,32 +141,32 @@
       use:enhance={submit(() => (editing = false))}
       class={css({ display: "flex", flexDirection: "column", gap: "24px" })}
     >
-      <label class={stack}
-        ><span class={t.std17}>色名</span><input
+      <label class={stack}>
+        <span class={t.std17}>色名</span><input
           class={field}
           name="name"
           value={paint.name}
           required
           autocomplete="off"
-        /></label
-      >
-      <label class={stack}
-        ><span class={t.std17}>シリーズ</span><input
+        />
+      </label>
+      <label class={stack}>
+        <span class={t.std17}>シリーズ</span><input
           class={field}
           name="series"
           value={paint.series}
           autocomplete="off"
-        /></label
-      >
-      <label class={stack}
-        ><span class={t.std17}>品番</span><input
+        />
+      </label>
+      <label class={stack}>
+        <span class={t.std17}>品番</span><input
           class={field}
           name="code"
           value={paint.code}
           autocomplete="off"
           autocapitalize="characters"
-        /></label
-      >
+        />
+      </label>
       <div class={stack}>
         <label for="color" class={t.std17}>色</label>
         <input
@@ -190,13 +194,13 @@
           <p class={t.std16}>色は未登録</p>
         {/if}
       </div>
-      <label class={stack}
-        ><span class={t.std17}>メモ</span><textarea
+      <label class={stack}>
+        <span class={t.std17}>メモ</span><textarea
           class={cx(field, css({ py: "12px" }))}
           name="memo"
           rows="3"
-          value={paint.memo}></textarea></label
-      >
+          value={paint.memo}></textarea>
+      </label>
       <div
         class={css({
           display: "grid",
@@ -205,9 +209,9 @@
         })}
       >
         <button class={cx(t.oln16, pill, solid)} disabled={busy}>保存する</button>
-        <button type="button" class={cx(t.oln16, pill)} onclick={() => (editing = false)}
-          >やめる</button
-        >
+        <button type="button" class={cx(t.oln16, pill)} onclick={() => (editing = false)}>
+          やめる
+        </button>
       </div>
     </form>
   {:else}

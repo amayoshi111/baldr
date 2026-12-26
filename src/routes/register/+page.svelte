@@ -176,9 +176,9 @@
 
     <div class={stack}>
       <div class={labelRow}>
-        <label for="code" class={t.std17}>品番</label><span class={cx(t.std16, optionalMark)}
-          >任意</span
-        >
+        <label for="code" class={t.std17}>品番</label><span class={cx(t.std16, optionalMark)}>
+          任意
+        </span>
       </div>
       <input
         id="code"
@@ -209,12 +209,14 @@
             fill="none"
             stroke="currentColor"
             stroke-width="2.5"
-            aria-hidden="true"><path d="M5 12h14"></path></svg
+            aria-hidden="true"
           >
+            <path d="M5 12h14"></path>
+          </svg>
         </button>
-        <output class={css({ display: "flex", alignItems: "baseline", gap: "4px" })}
-          ><span class={t.std28}>{quantity}</span><span class={t.std17}>本</span></output
-        >
+        <output class={css({ display: "flex", alignItems: "baseline", gap: "4px" })}>
+          <span class={t.std28}>{quantity}</span><span class={t.std17}>本</span>
+        </output>
         <button
           type="button"
           aria-label="1本増やす"
@@ -228,8 +230,10 @@
             fill="none"
             stroke="currentColor"
             stroke-width="2.5"
-            aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg
+            aria-hidden="true"
           >
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
         </button>
       </div>
       <input type="hidden" name="quantity" value={quantity} />
@@ -237,9 +241,9 @@
 
     <div class={stack}>
       <div class={labelRow}>
-        <label for="memo" class={t.std17}>メモ</label><span class={cx(t.std16, optionalMark)}
-          >任意</span
-        >
+        <label for="memo" class={t.std17}>メモ</label><span class={cx(t.std16, optionalMark)}>
+          任意
+        </span>
       </div>
       <textarea
         id="memo"
@@ -261,8 +265,8 @@
     {#if form?.message}<p role="alert" class={cx(t.std17, css({ color: "danger" }))}>
         {form.message}
       </p>{/if}
-    <button class={cx(t.oln16, pill, solid, css({ h: "56px", rounded: "28px" }))} disabled={busy}
-      >登録する</button
-    >
+    <button class={cx(t.oln16, pill, solid, css({ h: "56px", rounded: "28px" }))} disabled={busy}>
+      登録する
+    </button>
   </form>
 </div>
