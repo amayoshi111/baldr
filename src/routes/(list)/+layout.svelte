@@ -344,11 +344,13 @@
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
             }),
-          )}>{current.maker}・{current.name}</span
+          )}
         >
-        <span class={cx(t.mono16, css({ flex: "none", color: "subOnInk" }))}
-          >{tally(current.rows)}</span
-        >
+          {current.maker}・{current.name}
+        </span>
+        <span class={cx(t.mono16, css({ flex: "none", color: "subOnInk" }))}>
+          {tally(current.rows)}
+        </span>
         <svg
           width="20"
           height="20"
@@ -356,8 +358,10 @@
           fill="none"
           stroke="currentColor"
           stroke-width="2.5"
-          aria-hidden="true"><path d="M5 9l7 7 7-7"></path></svg
+          aria-hidden="true"
         >
+          <path d="M5 9l7 7 7-7"></path>
+        </svg>
       </button>
     {/if}
 
@@ -380,8 +384,10 @@
                 center,
                 verdictMark,
                 css({ border: "2px dashed token(colors.ink)" }),
-              )}>?</span
+              )}
             >
+              ?
+            </span>
             <h1 class={t.std28}>確認できない</h1>
           </div>
           <p class={cx(t.std17, css({ mt: "8px", color: "danger" }))}>通信に失敗しました</p>
@@ -405,9 +411,9 @@
             <span class={cx(t.mono16, css({ color: "subOnInk" }))}>入力 {verdict.q}</span>
           </div>
           <div class={verdictLine}>
-            <span class={css({ whiteSpace: "nowrap" })}
-              ><span class={t.dsp64}>{verdict.total}</span><span class={t.std28}>本</span></span
-            >
+            <span class={css({ whiteSpace: "nowrap" })}>
+              <span class={t.dsp64}>{verdict.total}</span><span class={t.std28}>本</span>
+            </span>
             <h1 class={t.std28}>持っている</h1>
           </div>
           {#each verdict.hits as hit (hit.id)}
@@ -434,9 +440,9 @@
                 <span class={t.mono16}>{hit.quantity}本</span>
               </span>
               <span class={cx(t.dns16, css({ color: "subOnInk" }))}>{sub(hit)}</span>
-              {#if hit.memo}<span class={cx(t.dns16, css({ color: "subOnInk" }))}
-                  >メモ:{hit.memo}</span
-                >{/if}
+              {#if hit.memo}<span class={cx(t.dns16, css({ color: "subOnInk" }))}>
+                  メモ:{hit.memo}
+                </span>{/if}
               <Swatch color={colorOf(hit)} />
             </a>
           {/each}
@@ -495,9 +501,9 @@
               sub={sub(row)}
             />{/each}
         {/if}
-        <a href={registerHref({ name: verdict.q })} class={cx(t.oln16, pill, css({ my: "32px" }))}
-          >手入力で登録する</a
-        >
+        <a href={registerHref({ name: verdict.q })} class={cx(t.oln16, pill, css({ my: "32px" }))}>
+          手入力で登録する
+        </a>
       </main>
     {:else}
       <main class={css({ flex: "1", px: "16px", pb: "32px" })}>
@@ -570,8 +576,9 @@
           <label
             for="maker"
             class={cx(t.oln16, solid, center, css({ flex: "none", w: "85px", roundedLeft: "8px" }))}
-            >メーカー</label
           >
+            メーカー
+          </label>
           <select
             id="maker"
             bind:value={maker}
@@ -729,8 +736,10 @@
           fill="none"
           stroke="currentColor"
           stroke-width="2.5"
-          aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg
+          aria-hidden="true"
         >
+          <path d="M5 5l14 14M19 5L5 19"></path>
+        </svg>
       </button>
     </div>
     {#each groups as g (g.name)}
