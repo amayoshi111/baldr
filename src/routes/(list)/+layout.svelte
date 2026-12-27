@@ -5,7 +5,7 @@
   import { page } from "$app/state";
   import { colorFinder } from "#lib/color.ts";
   import PaintRow from "#lib/components/PaintRow.svelte";
-  import { match, narrow, normalize, registerHref, type Row } from "#lib/match.ts";
+  import { codeOrder, match, narrow, normalize, registerHref, type Row } from "#lib/match.ts";
   import {
     button,
     chip,
@@ -138,7 +138,7 @@
     // サーバーの並びは文字列順(XF-1, XF-10, XF-2)なので、検索結果と同じく品番の数字の大小で並べ直す
     for (const series of makers.values()) {
       for (const rows of series.values()) {
-        rows.sort((a, b) => a.code.localeCompare(b.code, "ja", { numeric: true }));
+        rows.sort((a, b) => codeOrder.compare(a.code, b.code));
       }
     }
     // シリーズの id は、目次から移動する先
@@ -237,6 +237,8 @@
     cursor: "pointer",
   });
   const strongHead = css({ color: "ink", fontWeight: "700" });
+  // 検索結果の上に出す、次に試すことの案内
+  const hint = css({ px: "16px", pb: "12px", md: { px: "8px" } });
   // 768px 以上のメーカーの見出し。行の高さを整数にして、見出しの線を画素の境に合わせる(17px の 1.5 倍は 25.5px)
   const makerHead = css({ fontSize: "17px", lineHeight: "26px", fontWeight: "700", color: "ink" });
   // 768px 以上: 検索欄と検索結果を、中央の同じ列に置く
@@ -259,8 +261,10 @@
     stroke="currentColor"
     stroke-width="2.5"
     stroke-linecap="round"
-    aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg
+    aria-hidden="true"
   >
+    <path d="M12 5v14M5 12h14"></path>
+  </svg>
 {/snippet}
 
 {#snippet cross()}
@@ -272,8 +276,10 @@
     stroke="currentColor"
     stroke-width="2.5"
     stroke-linecap="round"
-    aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg
+    aria-hidden="true"
   >
+    <path d="M6 6l12 12M18 6L6 18"></path>
+  </svg>
 {/snippet}
 
 <svelte:head><title>baldr</title></svelte:head>
@@ -384,9 +390,9 @@
           目次
         </button>
       {/if}
-      <a href="/register" class={cx(button, primary, css({ hideBelow: "md", justifySelf: "end" }))}
-        >{@render plus()}塗料を登録</a
-      >
+      <a href="/register" class={cx(button, primary, css({ hideBelow: "md", justifySelf: "end" }))}>
+        {@render plus()}塗料を登録
+      </a>
     </div>
 
     {#if !searching}
@@ -411,9 +417,9 @@
               onclick={() => (maker = name)}
               class={chip}
             >
-              {name ?? "すべて"}<span class={cx(font.num, css({ fontWeight: "400" }))}
-                >{kinds(name)}</span
-              >
+              {name ?? "すべて"}<span class={cx(font.num, css({ fontWeight: "400" }))}>
+                {kinds(name)}
+              </span>
             </button>
           {/each}
         </div>
@@ -451,9 +457,9 @@
                   class={css({ scrollMarginTop: "64px", md: { display: "contents" } })}
                 >
                   <h2 class={cx(sectionHead, css({ hideFrom: "md" }))}>
-                    <span
-                      >{g.name}{#if s.name}・<span class={strongHead}>{s.name}</span>{/if}</span
-                    >
+                    <span>
+                      {g.name}{#if s.name}・<span class={strongHead}>{s.name}</span>{/if}
+                    </span>
                   </h2>
                   {#each s.rows as row (row.id)}<PaintRow
                       {row}
@@ -495,21 +501,33 @@
                   type="button"
                   class={cx(compactButton, secondary)}
                   onclick={() => check()}
-                  disabled={checking}>もう一度</button
+                  disabled={checking}
                 >
+                  もう一度
+                </button>
               </div>
+              <!-- Access のログインが切れると、取り直しは何度やっても失敗する(ログイン画面への転送をブラウザが読めない)。読み込み直せばログインに進む -->
+              <p class={cx(font.sub, hint)}>
+                繰り返し失敗するときは、ページを読み込み直してください(ログインが切れていることがあります)
+              </p>
             {:else if !owned.length}
               <p class={cx(font.body, css({ p: "16px", md: { px: "8px" } }))}>
                 {fresh ? `「${fresh.q}」に一致する塗料は持っていません` : "確認中…"}
               </p>
+              <!-- 公開データの色名は英語だけ。候補から登録した塗料は日本語の色名では見つからないので、色名での検索(数字が無い)には品番も試すよう伝える -->
+              {#if fresh && !/\d/.test(normalize(fresh.q))}
+                <p class={cx(font.sub, hint)}>
+                  色名は登録したときの表記で探します。品番でも確かめてください
+                </p>
+              {/if}
             {/if}
           </div>
           {#if owned.length}
             <section>
               <h2 class={sectionHead}>
-                <span class={strongHead}>持っている</span><span class={font.num}
-                  >{tally(owned)}</span
-                >
+                <span class={strongHead}>持っている</span><span class={font.num}>
+                  {tally(owned)}
+                </span>
               </h2>
               {#each owned as row (row.id)}<PaintRow
                   {row}
@@ -521,9 +539,9 @@
           {#if notOwned.length}
             <section>
               <h2 class={sectionHead}>
-                <span class={strongHead}>持っていない</span><span class={font.num}
-                  >{notOwned.length}種</span
-                >
+                <span class={strongHead}>持っていない</span><span class={font.num}>
+                  {notOwned.length}種
+                </span>
               </h2>
               {#each notOwned.slice(0, 20) as row (row)}<PaintRow {row} sub={sub(row)} />{/each}
               {#if notOwned.length > 20}
@@ -538,8 +556,9 @@
               <a
                 href={registerHref({ name: fresh.q })}
                 class={cx(button, secondary, css({ w: "full" }))}
-                >{@render plus()}「{fresh.q}」を手入力で登録</a
               >
+                {@render plus()}「{fresh.q}」を手入力で登録
+              </a>
             </div>
           {/if}
         </div>

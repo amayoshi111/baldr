@@ -58,8 +58,10 @@
     stroke="currentColor"
     stroke-width="2.5"
     stroke-linecap="round"
-    aria-hidden="true"><path d={path}></path></svg
+    aria-hidden="true"
   >
+    <path d={path}></path>
+  </svg>
 {/snippet}
 
 <svelte:head><title>{paint.code} {paint.name} - baldr</title></svelte:head>
@@ -91,11 +93,12 @@
     <h1 class={css({ display: "flex", flexDirection: "column", overflowWrap: "anywhere" })}>
       {#if paint.code}<span
           class={cx(font.num, css({ fontSize: "30px", lineHeight: "1.25", fontWeight: "800" }))}
-          >{paint.code}</span
-        >{/if}
-      <span class={css({ fontSize: "22px", lineHeight: "1.4", fontWeight: "700" })}
-        >{paint.name}</span
-      >
+        >
+          {paint.code}
+        </span>{/if}
+      <span class={css({ fontSize: "22px", lineHeight: "1.4", fontWeight: "700" })}>
+        {paint.name}
+      </span>
     </h1>
   </div>
 
@@ -132,11 +135,11 @@
       >
         {@render sign("M6 12h12")}
       </button>
-      <output class={css({ textAlign: "center" })}
-        ><span class={cx(font.num, css({ fontSize: "28px", lineHeight: "1", fontWeight: "800" }))}
-          >{paint.quantity}</span
-        ><span class={css({ fontSize: "16px", fontWeight: "600", ml: "2px" })}>本</span></output
-      >
+      <output class={css({ textAlign: "center" })}>
+        <span class={cx(font.num, css({ fontSize: "28px", lineHeight: "1", fontWeight: "800" }))}>
+          {paint.quantity}
+        </span><span class={css({ fontSize: "16px", fontWeight: "600", ml: "2px" })}>本</span>
+      </output>
       <button name="change" value="1" aria-label="1本増やす" disabled={busy} class={stepButton}>
         {@render sign("M12 6v12M6 12h12")}
       </button>
@@ -154,32 +157,32 @@
       use:enhance={submit(() => (editing = false))}
       class={css({ display: "flex", flexDirection: "column", gap: "20px" })}
     >
-      <label class={block}
-        ><span class={font.heading}>色名</span><input
+      <label class={block}>
+        <span class={font.heading}>色名</span><input
           class={input}
           name="name"
           value={paint.name}
           required
           autocomplete="off"
-        /></label
-      >
-      <label class={block}
-        ><span class={font.heading}>シリーズ</span><input
+        />
+      </label>
+      <label class={block}>
+        <span class={font.heading}>シリーズ</span><input
           class={input}
           name="series"
           value={paint.series}
           autocomplete="off"
-        /></label
-      >
-      <label class={block}
-        ><span class={font.heading}>品番</span><input
+        />
+      </label>
+      <label class={block}>
+        <span class={font.heading}>品番</span><input
           class={input}
           name="code"
           value={paint.code}
           autocomplete="off"
           autocapitalize="characters"
-        /></label
-      >
+        />
+      </label>
       <div class={block}>
         <label for="color" class={font.heading}>色</label>
         <input
@@ -202,18 +205,18 @@
           <Swatch color={preview} large />
         {/if}
       </div>
-      <label class={block}
-        ><span class={font.heading}>メモ</span><textarea
+      <label class={block}>
+        <span class={font.heading}>メモ</span><textarea
           class={cx(input, css({ py: "12px", lineHeight: "1.6" }))}
           name="memo"
           rows="3"
-          value={paint.memo}></textarea></label
-      >
+          value={paint.memo}></textarea>
+      </label>
       <div class={pair}>
         <button class={cx(button, primary)} disabled={busy}>保存する</button>
-        <button type="button" class={cx(button, secondary)} onclick={() => (editing = false)}
-          >やめる</button
-        >
+        <button type="button" class={cx(button, secondary)} onclick={() => (editing = false)}>
+          やめる
+        </button>
       </div>
     </form>
   {:else}

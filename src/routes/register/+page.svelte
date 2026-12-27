@@ -93,8 +93,10 @@
     stroke="currentColor"
     stroke-width="2.5"
     stroke-linecap="round"
-    aria-hidden="true"><path d={path}></path></svg
+    aria-hidden="true"
   >
+    <path d={path}></path>
+  </svg>
 {/snippet}
 
 <svelte:head><title>塗料を登録 - baldr</title></svelte:head>
@@ -190,11 +192,11 @@
         >
           {@render sign("M6 12h12")}
         </button>
-        <output class={css({ textAlign: "center" })}
-          ><span class={cx(font.num, css({ fontSize: "28px", lineHeight: "1", fontWeight: "800" }))}
-            >{quantity}</span
-          ><span class={css({ fontSize: "16px", fontWeight: "600", ml: "2px" })}>本</span></output
-        >
+        <output class={css({ textAlign: "center" })}>
+          <span class={cx(font.num, css({ fontSize: "28px", lineHeight: "1", fontWeight: "800" }))}>
+            {quantity}
+          </span><span class={css({ fontSize: "16px", fontWeight: "600", ml: "2px" })}>本</span>
+        </output>
         <button type="button" aria-label="1本増やす" onclick={() => quantity++} class={stepButton}>
           {@render sign("M12 6v12M6 12h12")}
         </button>

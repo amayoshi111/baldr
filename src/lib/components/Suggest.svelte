@@ -131,8 +131,10 @@
           stroke-width="2.5"
           stroke-linecap="round"
           stroke-linejoin="round"
-          aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg
+          aria-hidden="true"
         >
+          <path d="M6 9l6 6 6-6"></path>
+        </svg>
       </Combobox.Trigger>
     {/if}
   </Combobox.Control>
@@ -155,18 +157,18 @@
         <span class={css({ flex: "1", minW: "0" })}>
           <span class={css({ display: "block", fontSize: "16px", lineHeight: "1.5" })}>
             <!-- 品番の無い候補(シリーズ、Games Workshop など)で、空の要素に余白が付いて文字がずれないようにする -->
-            {#if option.code}<span class={cx(font.num, css({ fontWeight: "700", mr: "0.5em" }))}
-                >{option.code}</span
-              >{/if}<Combobox.ItemText>{option.text}</Combobox.ItemText>
+            {#if option.code}<span class={cx(font.num, css({ fontWeight: "700", mr: "0.5em" }))}>
+                {option.code}
+              </span>{/if}<Combobox.ItemText>{option.text}</Combobox.ItemText>
           </span>
-          {#if option.detail}<span class={cx(font.sub, css({ display: "block" }))}
-              >{option.detail}</span
-            >{/if}
+          {#if option.detail}<span class={cx(font.sub, css({ display: "block" }))}>
+              {option.detail}
+            </span>{/if}
         </span>
         {#if option.count}
-          <span class={cx(font.num, css({ flex: "none", fontSize: "15px", fontWeight: "700" }))}
-            >{option.count}本</span
-          >
+          <span class={cx(font.num, css({ flex: "none", fontSize: "15px", fontWeight: "700" }))}>
+            {option.count}本
+          </span>
         {/if}
       </Combobox.Item>
     {/each}
