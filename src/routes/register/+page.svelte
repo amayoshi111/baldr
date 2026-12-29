@@ -3,22 +3,20 @@
   import { enhance } from "$app/forms";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
+  import { colorFinder } from "#lib/color.ts";
   import BackLink from "#lib/components/BackLink.svelte";
   import Suggest, { type Option } from "#lib/components/Suggest.svelte";
   import { unowned, type Row } from "#lib/match.ts";
   import {
-    center,
-    field,
+    button,
+    chip,
+    font,
+    input,
     labelRow,
     MAKERS,
-    monoFamily,
-    mustMark,
-    optionalMark,
-    pill,
-    solid,
-    stack,
-    t,
-    toggle,
+    primary,
+    stepButton,
+    stepper,
   } from "#lib/ui.ts";
   import { css, cx } from "#styled-system/css";
   import type { PageProps } from "./$types";
@@ -30,6 +28,7 @@
     const res = await fetch("/catalog.json").catch(() => null);
     if (res?.ok) catalog = await res.json();
   });
+  const colorOf = $derived(colorFinder(catalog));
 
   // 検索結果の「登録」から来たときは、その塗料を入力済みにする
   const preset = page.url.searchParams;
@@ -64,6 +63,7 @@
       code: row.code,
       detail: row.series,
       count: row.quantity,
+      color: colorOf(row),
       id: row.id,
     })),
   );
@@ -81,29 +81,34 @@
     code = option.code ?? "";
   };
 
-  const round = cx(
-    center,
-    css({
-      w: "56px",
-      h: "56px",
-      rounded: "28px",
-      border: "2px solid token(colors.ink)",
-      cursor: "pointer",
-      _disabled: { opacity: "0.4" },
-    }),
-  );
+  const block = css({ display: "flex", flexDirection: "column", gap: "8px" });
 </script>
+
+{#snippet sign(path: string)}
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2.5"
+    stroke-linecap="round"
+    aria-hidden="true"
+  >
+    <path d={path}></path>
+  </svg>
+{/snippet}
 
 <svelte:head><title>塗料を登録 - baldr</title></svelte:head>
 
-<div class={css({ maxW: "384px", mx: "auto" })}>
-  <header class={css({ display: "flex", p: "16px 16px 0" })}>
+<div class={css({ maxW: "480px", mx: "auto" })}>
+  <header class={css({ px: "8px", pt: "8px" })}>
     <BackLink />
   </header>
 
   <form
     method="POST"
-    class={css({ p: "16px 16px 32px", display: "flex", flexDirection: "column", gap: "24px" })}
+    class={css({ p: "8px 16px 40px", display: "flex", flexDirection: "column", gap: "24px" })}
     use:enhance={() => {
       busy = true;
       return async ({ update }) => {
@@ -112,47 +117,34 @@
       };
     }}
   >
-    <h1 class={t.std28}>塗料を登録</h1>
+    <h1 class={font.title}>塗料を登録</h1>
 
-    <div role="group" aria-labelledby="maker-label" class={stack}>
-      <div id="maker-label" class={labelRow}>
-        <span class={t.std17}>メーカー</span><span class={cx(t.std16, mustMark)}>※必須</span>
-      </div>
-      <div
-        class={css({
-          display: "grid",
-          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-          gap: "8px",
-        })}
-      >
+    <div role="group" aria-labelledby="maker-label" class={block}>
+      <span id="maker-label" class={font.heading}>メーカー</span>
+      <div class={css({ display: "flex", flexWrap: "wrap", gap: "8px" })}>
         {#each MAKERS as name (name)}
           <button
             type="button"
             aria-pressed={!other && maker === name}
             onclick={() => choose(name)}
-            class={cx(t.oln16, toggle)}
+            class={chip}
           >
             {name}
           </button>
         {/each}
-        <button
-          type="button"
-          aria-pressed={other}
-          onclick={() => choose(null)}
-          class={cx(t.oln16, toggle)}
-        >
+        <button type="button" aria-pressed={other} onclick={() => choose(null)} class={chip}>
           ほかのメーカー
         </button>
       </div>
       {#if other}
-        <label for="maker-name" class={cx(t.std17, css({ mt: "8px" }))}>メーカー名</label>
+        <label for="maker-name" class={cx(font.heading, css({ mt: "8px" }))}>メーカー名</label>
         <input
           id="maker-name"
           list="maker-names"
           bind:value={maker}
           required
           autocomplete="off"
-          class={field}
+          class={input}
         />
         <datalist id="maker-names">
           {#each otherMakers as name (name)}<option value={name}></option>{/each}
@@ -174,11 +166,9 @@
       asIs="のまま入力する"
     />
 
-    <div class={stack}>
+    <div class={block}>
       <div class={labelRow}>
-        <label for="code" class={t.std17}>品番</label><span class={cx(t.std16, optionalMark)}>
-          任意
-        </span>
+        <label for="code" class={font.heading}>品番</label><span class={font.sub}>任意</span>
       </div>
       <input
         id="code"
@@ -186,87 +176,48 @@
         bind:value={code}
         autocomplete="off"
         autocapitalize="characters"
-        class={cx(field, monoFamily)}
+        class={input}
       />
     </div>
 
-    <div role="group" aria-labelledby="count-label" class={stack}>
-      <div id="count-label" class={labelRow}>
-        <span class={t.std17}>所有本数</span><span class={cx(t.std16, mustMark)}>※必須</span>
-      </div>
-      <div class={css({ display: "flex", alignItems: "center", justifyContent: "space-between" })}>
+    <div role="group" aria-labelledby="count-label" class={block}>
+      <span id="count-label" class={font.heading}>本数</span>
+      <div class={stepper}>
         <button
           type="button"
           aria-label="1本減らす"
           disabled={quantity <= 1}
           onclick={() => quantity--}
-          class={round}
+          class={stepButton}
         >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-            aria-hidden="true"
-          >
-            <path d="M5 12h14"></path>
-          </svg>
+          {@render sign("M6 12h12")}
         </button>
-        <output class={css({ display: "flex", alignItems: "baseline", gap: "4px" })}>
-          <span class={t.std28}>{quantity}</span><span class={t.std17}>本</span>
+        <output class={css({ textAlign: "center" })}>
+          <span class={cx(font.num, css({ fontSize: "28px", lineHeight: "1", fontWeight: "800" }))}>
+            {quantity}
+          </span><span class={css({ fontSize: "16px", fontWeight: "600", ml: "2px" })}>本</span>
         </output>
-        <button
-          type="button"
-          aria-label="1本増やす"
-          onclick={() => quantity++}
-          class={cx(round, solid)}
-        >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-            aria-hidden="true"
-          >
-            <path d="M12 5v14M5 12h14"></path>
-          </svg>
+        <button type="button" aria-label="1本増やす" onclick={() => quantity++} class={stepButton}>
+          {@render sign("M12 6v12M6 12h12")}
         </button>
       </div>
       <input type="hidden" name="quantity" value={quantity} />
     </div>
 
-    <div class={stack}>
+    <div class={block}>
       <div class={labelRow}>
-        <label for="memo" class={t.std17}>メモ</label><span class={cx(t.std16, optionalMark)}>
-          任意
-        </span>
+        <label for="memo" class={font.heading}>メモ</label><span class={font.sub}>任意</span>
       </div>
       <textarea
         id="memo"
         name="memo"
         rows="3"
-        class={css({
-          w: "full",
-          h: "96px",
-          p: "12px",
-          border: "2px solid token(colors.ink)",
-          rounded: "8px",
-          fontSize: "16px",
-          lineHeight: "1.7",
-          bg: "paper",
-          resize: "vertical",
-        })}></textarea>
+        class={cx(input, css({ py: "12px", lineHeight: "1.6", resize: "vertical" }))}></textarea>
     </div>
 
-    {#if form?.message}<p role="alert" class={cx(t.std17, css({ color: "danger" }))}>
+    {#if form?.message}<p role="alert" class={cx(font.body, css({ color: "danger" }))}>
         {form.message}
       </p>{/if}
-    <button class={cx(t.oln16, pill, solid, css({ h: "56px", rounded: "28px" }))} disabled={busy}>
-      登録する
-    </button>
+    <button class={cx(button, primary, css({ w: "full" }))} disabled={busy}>登録する</button>
   </form>
 </div>

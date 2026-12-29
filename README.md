@@ -1,6 +1,6 @@
 # baldr
 
-所有している模型用塗料を管理する個人用 Web アプリ。店頭で、既に持っている塗料を重複して買わないために使う。
+所有している模型用塗料を管理する個人用 Web アプリ。
 
 SvelteKit を Cloudflare Workers にデプロイする構成。パッケージマネージャーは [Bun](https://bun.com/)、ツールチェインは [Vite+](https://viteplus.dev/)。
 

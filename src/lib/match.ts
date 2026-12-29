@@ -77,57 +77,52 @@ const codesByName = (q: string, catalog: string[][]) =>
 // ラベルのとおりに「XF-1 フラットブラック」と品番と色名を続けた入力は、全体では品番にも色名にも一致しないので、語ごとに比べる
 const words = (query: string) => query.split(/\s+/).map(normalize).filter(Boolean);
 
-// 入力しながらの絞り込み: 入力のどの語も、品番か色名に含む所有塗料。
-// match の hits を必ず含む(ここで1件も残らなければ、手元の一覧では「持っていない」)
+// 入力しながらの絞り込み: 入力のどの語も、品番か色名に含む所有塗料。品番が入力と一致するものを先頭に、残りは品番の順
 export const narrow = <T extends Row>(query: string, paints: T[], catalog: string[][]): T[] => {
   const q = normalize(query);
   if (!q) return paints;
   const nameCodes = codesByName(q, catalog);
   const ws = words(query);
-  return paints.filter(
-    (p) =>
-      nameCodes.has(`${p.maker}\t${normalize(p.code)}`) ||
-      ws.includes(normalize(p.code)) ||
-      ws.every((w) => normalize(p.code).includes(w) || normalize(p.name).includes(w)),
-  );
+  return paints
+    .filter(
+      (p) =>
+        nameCodes.has(`${p.maker}\t${normalize(p.code)}`) ||
+        // 色名は日本語と英語で違うことがあるので、どれかの語が品番に一致すれば、ほかの語は問わない
+        ws.includes(normalize(p.code)) ||
+        ws.every((w) => normalize(p.code).includes(w) || normalize(p.name).includes(w)),
+    )
+    .sort(byCode(q));
 };
 
+// 検索結果: 入力を含む所有塗料(owned)と、公開データのうち持っていない塗料(notOwned)。
+// notOwned は、品番が入力で始まるか入力のどれかの語と一致する塗料、色名に入力を含む塗料と、
+// 持っている塗料の別シリーズ(色名で検索したときの同じ品番)
 export const match = (query: string, paints: Row[], catalog: string[][]) => {
   const q = normalize(query);
-  const master = unowned(paints, catalog);
   const nameCodes = codesByName(q, catalog);
   const ws = words(query);
-  const hits = paints.filter(
-    (p) =>
-      normalize(p.code) === q ||
-      nameCodes.has(`${p.maker}\t${normalize(p.code)}`) ||
-      // 色名は日本語と英語で違うことがあるので、どれかの語が品番に一致すれば、ほかの語は問わない
-      ws.includes(normalize(p.code)) ||
-      ws.every((w) => normalize(p.name).includes(w)),
+  const hitCodes = new Set(
+    paints
+      .filter(
+        (p) =>
+          normalize(p.code) === q ||
+          nameCodes.has(`${p.maker}\t${normalize(p.code)}`) ||
+          ws.includes(normalize(p.code)) ||
+          ws.every((w) => normalize(p.name).includes(w)),
+      )
+      .map((p) => normalize(p.code))
+      .filter(Boolean),
   );
-  const hitCodes = new Set(hits.map((p) => normalize(p.code)).filter(Boolean));
-  const sameCode = master.filter((row) => hitCodes.has(normalize(row.code)));
-  const near = [...paints, ...master].filter((row) => {
+  const notOwned = unowned(paints, catalog).filter((row) => {
     const code = normalize(row.code);
-    return code.startsWith(q) && code !== q && !hits.includes(row);
+    return (
+      hitCodes.has(code) ||
+      code.startsWith(q) ||
+      normalize(row.name).includes(q) ||
+      ws.includes(code)
+    );
   });
-  near.sort(byCode(q));
-  // 持っていないときに出す登録候補
-  const candidates = master
-    .filter((row) => {
-      const code = normalize(row.code);
-      return code.startsWith(q) || normalize(row.name).includes(q) || ws.includes(code);
-    })
-    .sort(byCode(q));
-  return {
-    hits,
-    total: hits.reduce((sum, p) => sum + p.quantity, 0),
-    sameCode,
-    near,
-    candidates,
-    // 入力を一部に含む所有塗料。「持っていない」のときにも見せる(品番の一部だけを打った人に、持っている塗料を隠さない)
-    partial: narrow(query, paints, catalog),
-  };
+  return { owned: narrow(query, paints, catalog), notOwned: notOwned.sort(byCode(q)) };
 };
 
 export const registerHref = (row: Partial<Row>) =>

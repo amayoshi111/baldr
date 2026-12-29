@@ -1,11 +1,12 @@
 <script lang="ts" module>
-  // text が入力欄に入る文字列。count があれば所有本数として表示する
+  // text が入力欄に入る文字列。count があれば塗料の候補として色見本を付け、1本以上なら所有本数を出す
   export type Option = {
     key: string;
     text: string;
     code?: string;
     detail?: string;
     count?: number;
+    color?: string;
   };
 </script>
 
@@ -13,8 +14,8 @@
   import { Combobox, createListCollection } from "@ark-ui/svelte/combobox";
   import { css, cx } from "#styled-system/css";
   import { suggest } from "#lib/match.ts";
-  import { field, labelRow, mustMark, optionalMark, t } from "#lib/ui.ts";
-  import Badge from "./Badge.svelte";
+  import { font, input, labelRow } from "#lib/ui.ts";
+  import Swatch from "./Swatch.svelte";
 
   let {
     label,
@@ -52,35 +53,26 @@
     }),
   );
 
-  // 候補を開くボタンと1つの枠に見せるため、入力欄の右の枠と角丸を外す
+  // 候補を開くボタンを入力欄の右端に重ねるので、文字がボタンの下に入らないよう右を空ける
   const beforeOpen = css({
-    flex: "1",
-    minW: "0",
-    minH: "56px",
-    px: "12px",
-    border: "2px solid token(colors.ink)",
-    borderRightWidth: "0",
-    roundedLeft: "8px",
+    w: "full",
+    minH: "48px",
+    pl: "14px",
+    pr: "52px",
+    rounded: "12px",
+    bg: "fill",
     fontSize: "17px",
-    bg: "paper",
   });
-  // 本数のある候補は、左に本数の枠を置く
-  const counted = css({
-    display: "grid",
-    gridTemplateColumns: "64px 1fr",
-    columnGap: "16px",
-    minH: "64px",
-    borderBottom: "1px solid token(colors.rule)",
-    cursor: "pointer",
-    _highlighted: { bg: "#F2F2F2" },
-  });
-  const plain = css({
+  const item = css({
     display: "flex",
+    alignItems: "center",
+    gap: "12px",
     minH: "56px",
     px: "12px",
-    borderBottom: "1px solid token(colors.rule)",
+    py: "8px",
+    borderBottom: "1px solid token(colors.line)",
     cursor: "pointer",
-    _highlighted: { bg: "#F2F2F2" },
+    _highlighted: { bg: "fill" },
   });
 </script>
 
@@ -105,30 +97,29 @@
   class={css({ display: "flex", flexDirection: "column", gap: "8px" })}
 >
   <div class={labelRow}>
-    <Combobox.Label class={t.std17}>{label}</Combobox.Label>
-    <span class={cx(t.std16, required ? mustMark : optionalMark)}>
-      {required ? "※必須" : "任意"}
-    </span>
+    <Combobox.Label class={font.heading}>{label}</Combobox.Label>
+    {#if !required}<span class={font.sub}>任意</span>{/if}
   </div>
-  <Combobox.Control class={css({ display: "flex" })}>
-    <Combobox.Input autocomplete="off" class={openLabel ? beforeOpen : field} />
+  <Combobox.Control class={css({ position: "relative" })}>
+    <Combobox.Input autocomplete="off" class={openLabel ? beforeOpen : input} />
     {#if openLabel}
       <!-- 候補が無いときは開いても何も出ないので、押せなくする -->
       <Combobox.Trigger
         aria-label={openLabel}
         disabled={options.length === 0}
         class={css({
+          position: "absolute",
+          right: "4px",
+          top: "4px",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          flex: "none",
-          w: "48px",
-          h: "56px",
-          border: "2px solid token(colors.ink)",
-          borderLeftWidth: "0",
-          roundedRight: "8px",
+          w: "40px",
+          h: "40px",
+          rounded: "10px",
+          color: "ink",
           cursor: "pointer",
-          _disabled: { color: "rule", cursor: "default" },
+          _disabled: { color: "faint", cursor: "default" },
         })}
       >
         <svg
@@ -138,9 +129,11 @@
           fill="none"
           stroke="currentColor"
           stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
           aria-hidden="true"
         >
-          <path d="M5 9l7 7 7-7"></path>
+          <path d="M6 9l6 6 6-6"></path>
         </svg>
       </Combobox.Trigger>
     {/if}
@@ -151,48 +144,39 @@
     class={shown.length === 0 && !value.trim()
       ? css({ display: "none" })
       : css({
-          border: "2px solid token(colors.ink)",
-          rounded: "8px",
+          border: "1px solid token(colors.line)",
+          rounded: "12px",
           maxH: "360px",
           overflowY: "auto",
           _closed: { display: "none" },
         })}
   >
     {#each shown as option (option.key)}
-      <Combobox.Item item={option} class={option.count === undefined ? plain : counted}>
-        {#if option.count !== undefined}<Badge quantity={option.count} />{/if}
-        <span
-          class={css({
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "center",
-            gap: "4px",
-            py: "8px",
-          })}
-        >
-          <span
-            class={css({
-              display: "flex",
-              alignItems: "baseline",
-              flexWrap: "wrap",
-              columnGap: "8px",
-            })}
-          >
-            <!-- 品番の無い候補(シリーズ、Games Workshop など)で、空の要素に列間が付いて文字がずれないようにする -->
-            {#if option.code}<span class={t.mono17}>{option.code}</span>{/if}
-            <Combobox.ItemText class={t.dns17}>{option.text}</Combobox.ItemText>
+      <Combobox.Item item={option} class={item}>
+        {#if option.count !== undefined}<Swatch color={option.color} />{/if}
+        <span class={css({ flex: "1", minW: "0" })}>
+          <span class={css({ display: "block", fontSize: "16px", lineHeight: "1.5" })}>
+            <!-- 品番の無い候補(シリーズ、Games Workshop など)で、空の要素に余白が付いて文字がずれないようにする -->
+            {#if option.code}<span class={cx(font.num, css({ fontWeight: "700", mr: "0.5em" }))}>
+                {option.code}
+              </span>{/if}<Combobox.ItemText>{option.text}</Combobox.ItemText>
           </span>
-          {#if option.detail}<span class={cx(t.dns16, css({ color: "sub" }))}>
+          {#if option.detail}<span class={cx(font.sub, css({ display: "block" }))}>
               {option.detail}
             </span>{/if}
         </span>
+        {#if option.count}
+          <span class={cx(font.num, css({ flex: "none", fontSize: "15px", fontWeight: "700" }))}>
+            {option.count}本
+          </span>
+        {/if}
       </Combobox.Item>
     {/each}
     {#if value.trim()}
       <button
         type="button"
         class={cx(
-          t.dns17,
+          font.body,
           css({ w: "full", minH: "56px", px: "12px", textAlign: "left", cursor: "pointer" }),
         )}
         onclick={() => (open = false)}
