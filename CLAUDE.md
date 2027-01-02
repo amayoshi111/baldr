@@ -45,6 +45,8 @@ v2 までの記事やコード例はそのまま使えない。
 - `vite` は `@voidzero-dev/vite-plus-core` への別名で、`package.json` の `devDependencies` と `overrides` の2か所に同じ値を書く。
   `vite-plus` を上げるときは、その版が依存する `vite` の値(`node_modules/vite-plus/package.json`)に2か所とも合わせる。
   Dependabot は別名の依存を更新しないので、`vite-plus` の更新 PR では手で合わせる
+- `overrides.ws`(`^8.23.4`)は脆弱性対策。miniflare と `@cloudflare/vite-plugin` が脆弱な 8.23.1 を完全固定で持つ。
+  両方が 8.23.4 以上に依存するようになったら消す(消した後に `bun audit` が 0 件であることを確かめる)
 - `wrangler` は、テストの `getPlatformProxy` と `scripts/seed.ts` が使うので依存に残している(コマンドは `cf` を使う)
 
 ## 何を作るか

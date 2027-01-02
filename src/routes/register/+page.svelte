@@ -99,7 +99,9 @@
   </svg>
 {/snippet}
 
-<svelte:head><title>塗料を登録 - baldr</title></svelte:head>
+<svelte:head>
+  <title>塗料を登録 - baldr</title>
+</svelte:head>
 
 <div class={css({ maxW: "480px", mx: "auto" })}>
   <header class={css({ px: "8px", pt: "8px" })}>
@@ -212,12 +214,15 @@
         id="memo"
         name="memo"
         rows="3"
-        class={cx(input, css({ py: "12px", lineHeight: "1.6", resize: "vertical" }))}></textarea>
+        class={cx(input, css({ py: "12px", lineHeight: "1.6", resize: "vertical" }))}
+      ></textarea>
     </div>
 
-    {#if form?.message}<p role="alert" class={cx(font.body, css({ color: "danger" }))}>
+    {#if form?.message}
+      <p role="alert" class={cx(font.body, css({ color: "danger" }))}>
         {form.message}
-      </p>{/if}
+      </p>
+    {/if}
     <button class={cx(button, primary, css({ w: "full" }))} disabled={busy}>登録する</button>
   </form>
 </div>

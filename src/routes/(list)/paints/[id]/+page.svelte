@@ -64,7 +64,9 @@
   </svg>
 {/snippet}
 
-<svelte:head><title>{paint.code} {paint.name} - baldr</title></svelte:head>
+<svelte:head>
+  <title>{paint.code} {paint.name} - baldr</title>
+</svelte:head>
 
 <header class={css({ hideFrom: "md", px: "8px", pt: "8px" })}>
   <BackLink />
@@ -91,11 +93,13 @@
   >
     <p class={font.sub}>{[paint.maker, paint.series].filter(Boolean).join("・")}</p>
     <h1 class={css({ display: "flex", flexDirection: "column", overflowWrap: "anywhere" })}>
-      {#if paint.code}<span
+      {#if paint.code}
+        <span
           class={cx(font.num, css({ fontSize: "30px", lineHeight: "1.25", fontWeight: "800" }))}
         >
           {paint.code}
-        </span>{/if}
+        </span>
+      {/if}
       <span class={css({ fontSize: "22px", lineHeight: "1.4", fontWeight: "700" })}>
         {paint.name}
       </span>
@@ -146,9 +150,11 @@
     </form>
   </section>
 
-  {#if form?.message}<p role="alert" class={cx(font.body, css({ color: "danger" }))}>
+  {#if form?.message}
+    <p role="alert" class={cx(font.body, css({ color: "danger" }))}>
       {form.message}
-    </p>{/if}
+    </p>
+  {/if}
 
   {#if editing}
     <form
@@ -210,7 +216,8 @@
           class={cx(input, css({ py: "12px", lineHeight: "1.6" }))}
           name="memo"
           rows="3"
-          value={paint.memo}></textarea>
+          value={paint.memo}
+        ></textarea>
       </label>
       <div class={pair}>
         <button class={cx(button, primary)} disabled={busy}>保存する</button>
@@ -241,7 +248,8 @@
         <button
           class={cx(button, css({ bg: "fill", color: "danger" }))}
           onclick={(event) =>
-            confirm(`${paint.code} ${paint.name} を削除しますか?`) || event.preventDefault()}
+            confirm(`${paint.code} ${paint.name} を削除しますか?`) || event.preventDefault()
+          }
         >
           削除する
         </button>
