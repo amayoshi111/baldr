@@ -282,7 +282,9 @@
   </svg>
 {/snippet}
 
-<svelte:head><title>baldr</title></svelte:head>
+<svelte:head>
+  <title>baldr</title>
+</svelte:head>
 <svelte:window onscroll={locate} />
 
 <!-- 幅は 1440px まで。340px 以上の列が3つ入る幅で、それより広い画面では中央に置く -->
@@ -353,7 +355,8 @@
             pointerEvents: "none",
           })}
         >
-          <circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5 20 20"></path>
+          <circle cx="10.5" cy="10.5" r="6.5"></circle>
+          <path d="M15.5 15.5 20 20"></path>
         </svg>
         <input
           id="q"
@@ -461,12 +464,9 @@
                       {g.name}{#if s.name}・<span class={strongHead}>{s.name}</span>{/if}
                     </span>
                   </h2>
-                  {#each s.rows as row (row.id)}<PaintRow
-                      {row}
-                      sub={s.name}
-                      wideOnly
-                      current={row.id === currentId}
-                    />{/each}
+                  {#each s.rows as row (row.id)}
+                    <PaintRow {row} sub={s.name} wideOnly current={row.id === currentId} />
+                  {/each}
                 </section>
               {/each}
             </div>
@@ -529,11 +529,9 @@
                   {tally(owned)}
                 </span>
               </h2>
-              {#each owned as row (row.id)}<PaintRow
-                  {row}
-                  sub={sub(row)}
-                  current={row.id === currentId}
-                />{/each}
+              {#each owned as row (row.id)}
+                <PaintRow {row} sub={sub(row)} current={row.id === currentId} />
+              {/each}
             </section>
           {/if}
           {#if notOwned.length}
@@ -573,7 +571,8 @@
     oncancel={leave}
     onpointerdown={(event) =>
       // 枠の外を押したら閉じる。右端の 16px はスクロールバーの場所なので、押しても閉じない(編集中の入力が消える)
-      wide.current && event.target === sheet && event.clientX < sheet.clientWidth - 16 && leave()}
+      wide.current && event.target === sheet && event.clientX < sheet.clientWidth - 16 && leave()
+    }
     class={css({
       // モバイル: ページの一部として流し込む(dialog の既定の位置と幅、余白を外す)
       position: "static",

@@ -141,15 +141,17 @@
   <!-- 候補は入力欄の下にそのまま並べる(浮かせると仮想キーボードと重なるため) -->
   <!-- 候補も入力も無いときは、枠だけの空の一覧を出さない -->
   <Combobox.Content
-    class={shown.length === 0 && !value.trim()
-      ? css({ display: "none" })
-      : css({
-          border: "1px solid token(colors.line)",
-          rounded: "12px",
-          maxH: "360px",
-          overflowY: "auto",
-          _closed: { display: "none" },
-        })}
+    class={
+      shown.length === 0 && !value.trim()
+        ? css({ display: "none" })
+        : css({
+            border: "1px solid token(colors.line)",
+            rounded: "12px",
+            maxH: "360px",
+            overflowY: "auto",
+            _closed: { display: "none" },
+          })
+    }
   >
     {#each shown as option (option.key)}
       <Combobox.Item item={option} class={item}>
@@ -157,13 +159,17 @@
         <span class={css({ flex: "1", minW: "0" })}>
           <span class={css({ display: "block", fontSize: "16px", lineHeight: "1.5" })}>
             <!-- 品番の無い候補(シリーズ、Games Workshop など)で、空の要素に余白が付いて文字がずれないようにする -->
-            {#if option.code}<span class={cx(font.num, css({ fontWeight: "700", mr: "0.5em" }))}>
+            {#if option.code}
+              <span class={cx(font.num, css({ fontWeight: "700", mr: "0.5em" }))}>
                 {option.code}
-              </span>{/if}<Combobox.ItemText>{option.text}</Combobox.ItemText>
+              </span>
+            {/if}<Combobox.ItemText>{option.text}</Combobox.ItemText>
           </span>
-          {#if option.detail}<span class={cx(font.sub, css({ display: "block" }))}>
+          {#if option.detail}
+            <span class={cx(font.sub, css({ display: "block" }))}>
               {option.detail}
-            </span>{/if}
+            </span>
+          {/if}
         </span>
         {#if option.count}
           <span class={cx(font.num, css({ flex: "none", fontSize: "15px", fontWeight: "700" }))}>
